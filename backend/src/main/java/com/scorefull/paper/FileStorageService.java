@@ -24,6 +24,7 @@ public class FileStorageService {
         Files.createDirectories(uploadDir);
     }
 
+    // when teacher uploads pdf
     public String savePdf(MultipartFile file) {
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "File is empty");
@@ -41,6 +42,7 @@ public class FileStorageService {
         return storedName;
     }
 
+    // when students save the pdf
     public Resource load(String storedName) {
         try {
             Path path = uploadDir.resolve(storedName).normalize();
