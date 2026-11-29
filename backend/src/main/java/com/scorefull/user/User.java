@@ -1,11 +1,12 @@
 package com.scorefull.user;
 
+import com.scorefull.academic.university.University;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Entity
 @Getter
@@ -20,6 +21,7 @@ public class User {
 
     private String fullName;
 
+    @Column(nullable = false, unique = true)
     private String email;
 
     private String password;
@@ -29,5 +31,9 @@ public class User {
 
     private boolean approved;
 
-    private Date createdAt;
+    private Instant createdAt = Instant.now();
+
+    @ManyToOne
+    @JoinColumn(name = "university_id")
+    private University university;
 }

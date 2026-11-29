@@ -3,5 +3,6 @@ package com.scorefull.user;
 public enum Role {
     ADMIN,
     STUDENT,
-    TEACHER
+    TEACHER,
+    UNIVERSITY_ADMIN
 }

@@ -4,16 +4,14 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Entity
 @Getter
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@Builder
 public class University {
 
     @Id
@@ -22,5 +20,13 @@ public class University {
 
     private String name;
 
+    private String email;
+
+    private String password;
+
+    private int contact;
+
     private String city;
+
+    private boolean approved;
 }
