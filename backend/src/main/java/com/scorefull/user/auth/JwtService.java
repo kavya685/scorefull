@@ -26,17 +26,20 @@ public class JwtService {
     public String generateToken(User user) {
         Instant now = Instant.now();
 
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder claimsBuilder = JwtClaimsSet.builder()
                 .subject(user.getEmail())
                 .issuedAt(now)
                 .expiresAt(now.plus(expiryMinutes, ChronoUnit.MINUTES))
                 .claim("userId", user.getId())
-                .claim("role", user.getRole().name())
-                .build();
+                .claim("role", user.getRole().name());
+
+        if (user.getUniversity() != null) {
+            claimsBuilder.claim("universityId", user.getUniversity().getId());
+        }
 
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 
-        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims))
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claimsBuilder.build()))
                 .getTokenValue();
     }
 }

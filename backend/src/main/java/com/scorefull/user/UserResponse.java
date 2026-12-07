@@ -7,6 +7,7 @@ public record UserResponse(
         String fullName,
         String email,
         Role role,
+        Gender gender,
         ApprovalStatus status,
         Long universityId,
         String universityName
@@ -17,6 +18,7 @@ public record UserResponse(
                 user.getFullName(),
                 user.getEmail(),
                 user.getRole(),
+                user.getGender(),
                 user.getStatus(),
                 user.getUniversity() != null ? user.getUniversity().getId() : null,
                 user.getUniversity() != null ? user.getUniversity().getName() : null

@@ -31,6 +31,9 @@ public class User {
     private Role role;
 
     @Enumerated(EnumType.STRING)
+    private Gender gender;
+
+    @Enumerated(EnumType.STRING)
     private ApprovalStatus status = ApprovalStatus.PENDING;
 
     private Instant createdAt = Instant.now();

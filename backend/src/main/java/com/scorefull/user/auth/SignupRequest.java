@@ -1,22 +1,29 @@
 package com.scorefull.user.auth;
 
+import com.scorefull.user.Gender;
 import com.scorefull.user.Role;
 import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record SignupRequest(
-        @NotNull(message = "Name is required.")
+        @NotBlank(message = "Name is required.")
         String fullName,
 
-        @NotNull(message = "Email is required.")
-        @Email
+        @NotBlank(message = "Email is required.")
+        @Email(message = "Invalid email format.")
         String email,
 
-        @Size(min = 8)
+        @NotBlank(message = "Password is required.")
+        @Size(min = 8, message = "Password must be at least 8 characters.")
         String password,
 
         @NotNull(message = "Role is required.")
-        Role role
+        Role role,
+
+        Long universityId,
+
+        Gender gender
 ) {
 }
