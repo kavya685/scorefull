@@ -1,6 +1,7 @@
 package com.scorefull.user;
 
 import com.scorefull.academic.university.University;
+import com.scorefull.common.ApprovalStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,7 +30,8 @@ public class User {
     @Enumerated(EnumType.STRING)
     private Role role;
 
-    private boolean approved;
+    @Enumerated(EnumType.STRING)
+    private ApprovalStatus status = ApprovalStatus.PENDING;
 
     private Instant createdAt = Instant.now();
 

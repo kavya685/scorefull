@@ -1,5 +1,6 @@
 package com.scorefull.user;
 
+import com.scorefull.common.ApprovalStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -32,7 +33,7 @@ public class AdminSeeder implements CommandLineRunner {
         admin.setEmail(email);
         admin.setPassword(passwordEncoder.encode(adminPassword));
         admin.setRole(Role.ADMIN);
-        admin.setApproved(true);
+        admin.setStatus(ApprovalStatus.APPROVED);
         userRepository.save(admin);
     }
 }

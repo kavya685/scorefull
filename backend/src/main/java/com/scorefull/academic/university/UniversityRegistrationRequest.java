@@ -3,24 +3,26 @@ package com.scorefull.academic.university;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import org.aspectj.weaver.ast.Not;
 
 public record UniversityRegistrationRequest(
-        @NotBlank
+        @NotBlank(message = "University name is required")
         String name,
 
-        @NotBlank
+        @NotBlank(message = "City is required")
         String city,
 
-        @NotBlank
-        int contact,
+        @NotBlank(message = "Contact is required")
+        String contact,
 
-        @NotBlank
-        @Email
+        @NotBlank(message = "Admin full name is required")
+        String adminFullName,
+
+        @NotBlank(message = "Email is required")
+        @Email(message = "Invalid email format")
         String email,
 
-        @NotBlank
-        @Size(min = 8)
+        @NotBlank(message = "Password is required")
+        @Size(min = 8, message = "Password must be at least 8 characters")
         String password
 ) {
 }

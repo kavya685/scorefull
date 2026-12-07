@@ -1,10 +1,10 @@
 package com.scorefull.academic.university;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
+import com.scorefull.common.ApprovalStatus;
+import jakarta.persistence.*;
 import lombok.*;
+
+import java.time.Instant;
 
 @Entity
 @Getter
@@ -20,13 +20,14 @@ public class University {
 
     private String name;
 
-    private String email;
-
-    private String password;
-
-    private int contact;
+    private String contact;
 
     private String city;
 
-    private boolean approved;
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private ApprovalStatus status = ApprovalStatus.PENDING;
+
+    @Builder.Default
+    private Instant createdAt = Instant.now();
 }

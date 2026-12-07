@@ -38,13 +38,13 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error", "/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/universities", "/api/universities/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/universities/register").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST,
                                 "/api/papers/**",
-                                "/api/universities/**",
                                 "/api/courses/**",
-                                "/api/subjects/**").hasAnyRole("TEACHER", "ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/universities/register").permitAll()
+                                "/api/subjects/**").hasAnyRole("TEACHER", "UNIVERSITY_ADMIN", "ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
