@@ -41,4 +41,39 @@ public class CurrentUserService {
         }
         return user;
     }
+
+    public void assertCanManageUniversity(User user, Long targetUniversityId) {
+        if (user.getRole() == Role.ADMIN) {
+            return;
+        }
+        if (user.getRole() != Role.TEACHER && user.getRole() != Role.UNIVERSITY_ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only teachers or admins can perform this action");
+        }
+        if (user.getUniversity() == null || !user.getUniversity().getId().equals(targetUniversityId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You can only manage resources belonging to your university");
+        }
+    }
+
+    public Long resolveManagedUniversityId(User user, Long requestedUniversityId) {
+        if (user.getRole() == Role.ADMIN) {
+            if (requestedUniversityId == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "University is required");
+            }
+            return requestedUniversityId;
+        }
+        if (user.getRole() != Role.TEACHER && user.getRole() != Role.UNIVERSITY_ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only teachers or admins can perform this action");
+        }
+        if (user.getUniversity() == null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No university associated with this account");
+        }
+        if (requestedUniversityId != null && !requestedUniversityId.equals(user.getUniversity().getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "You can only manage resources belonging to your university");
+        }
+        return user.getUniversity().getId();
+    }
 }

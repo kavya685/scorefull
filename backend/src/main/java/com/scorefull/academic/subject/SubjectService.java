@@ -3,6 +3,8 @@ package com.scorefull.academic.subject;
 import com.scorefull.academic.course.Course;
 import com.scorefull.academic.course.CourseRepository;
 import com.scorefull.common.ApprovalStatus;
+import com.scorefull.paper.PaperRepository;
+import com.scorefull.user.CurrentUserService;
 import com.scorefull.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
@@ -19,6 +21,8 @@ public class SubjectService {
 
     private final SubjectRepository subjectRepository;
     private final CourseRepository courseRepository;
+    private final PaperRepository paperRepository;
+    private final CurrentUserService currentUserService;
 
     public List<SubjectResponse> getSubjects(
             User currentUser,
@@ -67,24 +71,74 @@ public class SubjectService {
     }
 
     public SubjectResponse getSubjectById(Long id) {
-        Subject subject = subjectRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found"));
-        return SubjectResponse.from(subject);
+        return SubjectResponse.from(findSubject(id));
     }
 
-    public SubjectResponse createSubject(SubjectRequest request) {
-        Course course = courseRepository.findById(request.courseId())
+    public SubjectResponse createSubject(User currentUser, SubjectRequest request) {
+        Course course = findApprovedCourseForManagement(currentUser, request.courseId());
+
+        String name = request.name().trim();
+        if (subjectRepository.existsByCourseIdAndSemesterAndNameIgnoreCase(
+                course.getId(), request.semester(), name)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Subject already exists in this course and semester");
+        }
+
+        Subject subject = new Subject();
+        subject.setName(name);
+        subject.setSemester(request.semester());
+        subject.setCourse(course);
+
+        return SubjectResponse.from(subjectRepository.save(subject));
+    }
+
+    public SubjectResponse updateSubject(User currentUser, Long id, SubjectRequest request) {
+        Subject subject = findSubject(id);
+        currentUserService.assertCanManageUniversity(currentUser, subject.getCourse().getUniversity().getId());
+
+        Course targetCourse = subject.getCourse().getId().equals(request.courseId())
+                ? subject.getCourse()
+                : findApprovedCourseForManagement(currentUser, request.courseId());
+
+        String name = request.name().trim();
+        if (subjectRepository.existsByCourseIdAndSemesterAndNameIgnoreCaseAndIdNot(
+                targetCourse.getId(), request.semester(), name, id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Subject already exists in this course and semester");
+        }
+
+        subject.setName(name);
+        subject.setSemester(request.semester());
+        subject.setCourse(targetCourse);
+        return SubjectResponse.from(subjectRepository.save(subject));
+    }
+
+    public void deleteSubject(User currentUser, Long id) {
+        Subject subject = findSubject(id);
+        currentUserService.assertCanManageUniversity(currentUser, subject.getCourse().getUniversity().getId());
+
+        if (paperRepository.existsBySubjectId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot delete subject while question papers exist under it");
+        }
+
+        subjectRepository.delete(subject);
+    }
+
+    private Subject findSubject(Long id) {
+        return subjectRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found"));
+    }
+
+    private Course findApprovedCourseForManagement(User currentUser, Long courseId) {
+        Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found"));
 
         if (course.getUniversity().getStatus() != ApprovalStatus.APPROVED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "University is not approved yet");
         }
 
-        Subject subject = new Subject();
-        subject.setName(request.name().trim());
-        subject.setSemester(request.semester());
-        subject.setCourse(course);
-
-        return SubjectResponse.from(subjectRepository.save(subject));
+        currentUserService.assertCanManageUniversity(currentUser, course.getUniversity().getId());
+        return course;
     }
 }

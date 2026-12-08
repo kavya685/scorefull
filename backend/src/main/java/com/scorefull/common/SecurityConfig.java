@@ -69,6 +69,18 @@ public class SecurityConfig {
                                 "/api/papers/**",
                                 "/api/courses/**",
                                 "/api/subjects/**").hasAnyRole("TEACHER", "UNIVERSITY_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/papers/**",
+                                "/api/courses/**",
+                                "/api/subjects/**").hasAnyRole("TEACHER", "UNIVERSITY_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH,
+                                "/api/papers/**",
+                                "/api/courses/**",
+                                "/api/subjects/**").hasAnyRole("TEACHER", "UNIVERSITY_ADMIN", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE,
+                                "/api/papers/**",
+                                "/api/courses/**",
+                                "/api/subjects/**").hasAnyRole("TEACHER", "UNIVERSITY_ADMIN", "ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))

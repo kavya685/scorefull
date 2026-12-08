@@ -5,9 +5,11 @@ import com.scorefull.user.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -43,6 +45,20 @@ public class SubjectController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public SubjectResponse add(@Valid @RequestBody SubjectRequest request) {
-        return subjectService.createSubject(request);
+        User currentUser = currentUserService.requireApprovedUser();
+        return subjectService.createSubject(currentUser, request);
+    }
+
+    @PutMapping("/{id}")
+    public SubjectResponse update(@PathVariable Long id, @Valid @RequestBody SubjectRequest request) {
+        User currentUser = currentUserService.requireApprovedUser();
+        return subjectService.updateSubject(currentUser, id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        User currentUser = currentUserService.requireApprovedUser();
+        subjectService.deleteSubject(currentUser, id);
     }
 }
