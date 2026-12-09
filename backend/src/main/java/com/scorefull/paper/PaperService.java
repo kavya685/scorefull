@@ -3,21 +3,26 @@ package com.scorefull.paper;
 import com.scorefull.academic.subject.Subject;
 import com.scorefull.academic.subject.SubjectRepository;
 import com.scorefull.common.ApprovalStatus;
+import com.scorefull.common.PageResponse;
 import com.scorefull.user.CurrentUserService;
 import com.scorefull.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.List;
-
 @Service
 @RequiredArgsConstructor
 public class PaperService {
+
+    private static final int MAX_PAGE_SIZE = 100;
 
     private final PaperRepository paperRepository;
     private final SubjectRepository subjectRepository;
@@ -28,13 +33,78 @@ public class PaperService {
     }
 
     @Transactional(readOnly = true)
-    public List<PaperResponse> getPapers(Long subjectId) {
-        List<Paper> papers = subjectId != null
-                ? paperRepository.findBySubjectId(subjectId)
-                : paperRepository.findAll();
-        return papers.stream()
-                .map(PaperResponse::from)
-                .toList();
+    public PageResponse<PaperResponse> getPapers(User currentUser, PaperFilter filter, Pageable pageable) {
+        if (filter.semester() != null && (filter.semester() < 1 || filter.semester() > 8)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Semester must be between 1 and 8");
+        }
+
+        Long effectiveUniversityId = (filter.subjectId() == null
+                && filter.courseId() == null
+                && filter.universityId() == null
+                && !filter.allUniversities()
+                && currentUser.getUniversity() != null)
+                ? currentUser.getUniversity().getId()
+                : filter.universityId();
+
+        Specification<Paper> spec = buildSpecification(filter, effectiveUniversityId);
+        Pageable boundedPageable = PageRequest.of(
+                pageable.getPageNumber(),
+                Math.min(pageable.getPageSize(), MAX_PAGE_SIZE),
+                pageable.getSort());
+
+        Page<PaperResponse> page = paperRepository.findAll(spec, boundedPageable)
+                .map(PaperResponse::from);
+        return PageResponse.from(page);
+    }
+
+    private Specification<Paper> buildSpecification(PaperFilter filter, Long effectiveUniversityId) {
+        Specification<Paper> spec = (root, query, cb) ->
+                cb.equal(root.get("subject").get("course").get("university").get("status"), ApprovalStatus.APPROVED);
+
+        if (effectiveUniversityId != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("subject").get("course").get("university").get("id"), effectiveUniversityId));
+        }
+        if (filter.courseId() != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("subject").get("course").get("id"), filter.courseId()));
+        }
+        if (filter.semester() != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("subject").get("semester"), filter.semester()));
+        }
+        if (filter.subjectId() != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("subject").get("id"), filter.subjectId()));
+        }
+        if (filter.examYear() != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("examYear"), filter.examYear()));
+        }
+        if (filter.examType() != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("examType"), filter.examType()));
+        }
+        if (filter.difficulty() != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("difficulty"), filter.difficulty()));
+        }
+        if (filter.frequentlyAsked() != null) {
+            spec = spec.and((root, query, cb) ->
+                    cb.equal(root.get("frequentlyAsked"), filter.frequentlyAsked()));
+        }
+        if (filter.teacherRecommended() != null) {
+            spec = spec.and((root, query, cb) -> Boolean.TRUE.equals(filter.teacherRecommended())
+                    ? cb.isTrue(root.get("teacherRecommended"))
+                    : cb.or(cb.isFalse(root.get("teacherRecommended")), cb.isNull(root.get("teacherRecommended"))));
+        }
+        if (filter.q() != null && !filter.q().isBlank()) {
+            String pattern = "%" + filter.q().trim().toLowerCase() + "%";
+            spec = spec.and((root, query, cb) -> cb.or(
+                    cb.like(cb.lower(root.get("title")), pattern),
+                    cb.like(cb.lower(root.get("subject").get("name")), pattern)));
+        }
+        return spec;
     }
 
     @Transactional(readOnly = true)

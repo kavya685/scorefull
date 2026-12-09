@@ -1,10 +1,14 @@
 package com.scorefull.paper;
 
+import com.scorefull.common.PageResponse;
 import com.scorefull.user.CurrentUserService;
 import com.scorefull.user.User;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -21,8 +25,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/papers")
 @RequiredArgsConstructor
@@ -32,8 +34,24 @@ public class PaperController {
     private final CurrentUserService currentUserService;
 
     @GetMapping
-    public List<PaperResponse> getAll(@RequestParam(required = false) Long subjectId) {
-        return paperService.getPapers(subjectId);
+    public PageResponse<PaperResponse> getAll(
+            @RequestParam(required = false) Long universityId,
+            @RequestParam(required = false) Long courseId,
+            @RequestParam(required = false) Integer semester,
+            @RequestParam(required = false) Long subjectId,
+            @RequestParam(required = false) Integer examYear,
+            @RequestParam(required = false) ExamType examType,
+            @RequestParam(required = false) Difficulty difficulty,
+            @RequestParam(required = false) Boolean frequentlyAsked,
+            @RequestParam(required = false) Boolean teacherRecommended,
+            @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "false") boolean allUniversities,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        User currentUser = currentUserService.requireApprovedUser();
+        PaperFilter filter = new PaperFilter(
+                universityId, courseId, semester, subjectId, examYear,
+                examType, difficulty, frequentlyAsked, teacherRecommended, q, allUniversities);
+        return paperService.getPapers(currentUser, filter, pageable);
     }
 
     @GetMapping("/{id}")
