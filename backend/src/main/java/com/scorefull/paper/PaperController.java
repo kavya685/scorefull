@@ -1,7 +1,9 @@
 package com.scorefull.paper;
 
-import java.util.List;
-
+import com.scorefull.user.CurrentUserService;
+import com.scorefull.user.User;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -14,83 +16,60 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 
-import com.scorefull.academic.subject.Subject;
-import com.scorefull.academic.subject.SubjectRepository;
-
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/papers")
 @RequiredArgsConstructor
 public class PaperController {
 
-    private final PaperRepository paperRepository;
-    private final SubjectRepository subjectRepository;
-    private final FileStorageService fileStorageService;
+    private final PaperService paperService;
+    private final CurrentUserService currentUserService;
 
     @GetMapping
-    public List<Paper> getAll(@RequestParam(required = false) Long subjectId) {
-        if (subjectId != null) {
-            return paperRepository.findBySubjectId(subjectId);
-        }
-        return paperRepository.findAll();
+    public List<PaperResponse> getAll(@RequestParam(required = false) Long subjectId) {
+        return paperService.getPapers(subjectId);
+    }
+
+    @GetMapping("/{id}")
+    public PaperResponse getById(@PathVariable Long id) {
+        return paperService.getPaperById(id);
     }
 
     @PostMapping
-    public Paper add(@Valid @RequestBody PaperRequest request) {
-        Subject subject = subjectRepository.findById(request.subjectId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Subject not found"));
+    @ResponseStatus(HttpStatus.CREATED)
+    public PaperResponse add(@Valid @RequestBody PaperRequest request) {
+        User currentUser = currentUserService.requireApprovedUser();
+        return paperService.createPaper(currentUser, request);
+    }
 
-        Paper paper = new Paper();
-        paper.setTitle(request.title());
-        paper.setExamYear(request.examYear());
-        paper.setDifficulty(request.difficulty());
-        paper.setFrequentlyAsked(request.frequentlyAsked());
-        paper.setSubject(subject);
-
-        return paperRepository.save(paper);
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public PaperResponse createWithFile(
+            @RequestPart("paper") @Valid PaperRequest request,
+            @RequestPart("file") MultipartFile file) {
+        User currentUser = currentUserService.requireApprovedUser();
+        return paperService.createPaperWithFile(currentUser, request, file);
     }
 
     @PostMapping("/{id}/file")
-    public Paper uploadFile(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
-        Paper paper = findPaper(id);
-
-        String storedName = fileStorageService.savePdf(file);
-        paper.setStoredFileName(storedName);
-        paper.setOriginalFileName(file.getOriginalFilename());
-
-        return paperRepository.save(paper);
+    public PaperResponse uploadFile(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        User currentUser = currentUserService.requireApprovedUser();
+        return paperService.uploadFile(currentUser, id, file);
     }
 
     @GetMapping("/{id}/file")
     public ResponseEntity<Resource> downloadFile(@PathVariable Long id) {
-        Paper paper = findPaper(id);
-
-        if (paper.getStoredFileName() == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This paper has no file yet");
-        }
-
-        Resource resource = fileStorageService.load(paper.getStoredFileName());
-        String downloadName = paper.getOriginalFileName() != null
-                ? paper.getOriginalFileName()
-                : "paper-" + id + ".pdf";
-
+        PaperService.DownloadPayload payload = paperService.prepareDownload(id);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment().filename(downloadName).build().toString())
-                .body(resource);
-    }
-
-    private Paper findPaper(Long id) {
-        return paperRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Paper not found"));
+                        ContentDisposition.attachment().filename(payload.fileName()).build().toString())
+                .body(payload.resource());
     }
 }
