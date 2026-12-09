@@ -5,6 +5,7 @@ import com.scorefull.academic.subject.SubjectRepository;
 import com.scorefull.common.ApprovalStatus;
 import com.scorefull.common.PageResponse;
 import com.scorefull.user.CurrentUserService;
+import com.scorefull.user.Role;
 import com.scorefull.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
@@ -134,10 +135,44 @@ public class PaperService {
     }
 
     @Transactional
-    public PaperResponse uploadFile(User currentUser, Long paperId, MultipartFile file) {
-        Paper paper = findPaper(paperId);
+    public PaperResponse updatePaper(User currentUser, Long id, PaperRequest request) {
+        Paper paper = findPaper(id);
+        assertCanModifyPaper(currentUser, paper);
+
+        Subject targetSubject = paper.getSubject().getId().equals(request.subjectId())
+                ? paper.getSubject()
+                : findApprovedSubjectForManagement(currentUser, request.subjectId());
+
+        applyRequestFields(paper, request, targetSubject);
+        return PaperResponse.from(paperRepository.save(paper));
+    }
+
+    @Transactional
+    public PaperResponse updateRecommendation(User currentUser, Long id, PaperRecommendationRequest request) {
+        Paper paper = findPaper(id);
         currentUserService.assertCanManageUniversity(
                 currentUser, paper.getSubject().getCourse().getUniversity().getId());
+
+        paper.setTeacherRecommended(request.teacherRecommended());
+        paper.setTeacherNote(request.teacherNote() != null ? request.teacherNote().trim() : null);
+        return PaperResponse.from(paperRepository.save(paper));
+    }
+
+    @Transactional
+    public void deletePaper(User currentUser, Long id) {
+        Paper paper = findPaper(id);
+        assertCanModifyPaper(currentUser, paper);
+
+        String storedFileName = paper.getStoredFileName();
+        paperRepository.delete(paper);
+        paperRepository.flush();
+        fileStorageService.deleteIfExists(storedFileName);
+    }
+
+    @Transactional
+    public PaperResponse uploadFile(User currentUser, Long paperId, MultipartFile file) {
+        Paper paper = findPaper(paperId);
+        assertCanModifyPaper(currentUser, paper);
 
         String oldStoredName = paper.getStoredFileName();
         String newStoredName = fileStorageService.savePdf(file);
@@ -171,7 +206,16 @@ public class PaperService {
     }
 
     private Paper buildPaper(User currentUser, PaperRequest request) {
-        Subject subject = subjectRepository.findById(request.subjectId())
+        Subject subject = findApprovedSubjectForManagement(currentUser, request.subjectId());
+
+        Paper paper = new Paper();
+        applyRequestFields(paper, request, subject);
+        paper.setUploadedBy(currentUser);
+        return paper;
+    }
+
+    private Subject findApprovedSubjectForManagement(User currentUser, Long subjectId) {
+        Subject subject = subjectRepository.findById(subjectId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found"));
 
         if (subject.getCourse().getUniversity().getStatus() != ApprovalStatus.APPROVED) {
@@ -180,8 +224,10 @@ public class PaperService {
 
         currentUserService.assertCanManageUniversity(
                 currentUser, subject.getCourse().getUniversity().getId());
+        return subject;
+    }
 
-        Paper paper = new Paper();
+    private void applyRequestFields(Paper paper, PaperRequest request, Subject subject) {
         paper.setTitle(request.title().trim());
         paper.setExamYear(request.examYear());
         paper.setExamType(request.examType() != null ? request.examType() : ExamType.OTHER);
@@ -190,8 +236,18 @@ public class PaperService {
         paper.setTeacherRecommended(request.teacherRecommended());
         paper.setTeacherNote(request.teacherNote() != null ? request.teacherNote().trim() : null);
         paper.setSubject(subject);
-        paper.setUploadedBy(currentUser);
-        return paper;
+    }
+
+    private void assertCanModifyPaper(User currentUser, Paper paper) {
+        currentUserService.assertCanManageUniversity(
+                currentUser, paper.getSubject().getCourse().getUniversity().getId());
+
+        if (currentUser.getRole() == Role.TEACHER
+                && paper.getUploadedBy() != null
+                && !paper.getUploadedBy().getId().equals(currentUser.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Teachers can only edit or delete papers they uploaded");
+        }
     }
 
     private Paper findPaper(Long id) {
