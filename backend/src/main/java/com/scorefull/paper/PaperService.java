@@ -6,6 +6,7 @@ import com.scorefull.common.ApprovalStatus;
 import com.scorefull.common.PageResponse;
 import com.scorefull.paper.bookmark.PaperBookmarkRepository;
 import com.scorefull.paper.rating.PaperRatingRepository;
+import com.scorefull.poll.PollRepository;
 import com.scorefull.user.CurrentUserService;
 import com.scorefull.user.Role;
 import com.scorefull.user.User;
@@ -38,6 +39,7 @@ public class PaperService {
     private final SubjectRepository subjectRepository;
     private final PaperRatingRepository paperRatingRepository;
     private final PaperBookmarkRepository paperBookmarkRepository;
+    private final PollRepository pollRepository;
     private final FileStorageService fileStorageService;
     private final CurrentUserService currentUserService;
 
@@ -213,6 +215,7 @@ public class PaperService {
         String storedFileName = paper.getStoredFileName();
         paperRatingRepository.deleteByPaperId(id);
         paperBookmarkRepository.deleteByPaperId(id);
+        pollRepository.detachPaper(id);
         paperRepository.delete(paper);
         paperRepository.flush();
         fileStorageService.deleteIfExists(storedFileName);

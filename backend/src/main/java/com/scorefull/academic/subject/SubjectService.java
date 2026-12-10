@@ -4,6 +4,7 @@ import com.scorefull.academic.course.Course;
 import com.scorefull.academic.course.CourseRepository;
 import com.scorefull.common.ApprovalStatus;
 import com.scorefull.paper.PaperRepository;
+import com.scorefull.poll.PollRepository;
 import com.scorefull.user.CurrentUserService;
 import com.scorefull.user.User;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +12,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
@@ -22,6 +24,7 @@ public class SubjectService {
     private final SubjectRepository subjectRepository;
     private final CourseRepository courseRepository;
     private final PaperRepository paperRepository;
+    private final PollRepository pollRepository;
     private final CurrentUserService currentUserService;
 
     public List<SubjectResponse> getSubjects(
@@ -113,6 +116,7 @@ public class SubjectService {
         return SubjectResponse.from(subjectRepository.save(subject));
     }
 
+    @Transactional
     public void deleteSubject(User currentUser, Long id) {
         Subject subject = findSubject(id);
         currentUserService.assertCanManageUniversity(currentUser, subject.getCourse().getUniversity().getId());
@@ -122,6 +126,7 @@ public class SubjectService {
                     "Cannot delete subject while question papers exist under it");
         }
 
+        pollRepository.detachSubject(id);
         subjectRepository.delete(subject);
     }
 
