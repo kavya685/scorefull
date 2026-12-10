@@ -4,12 +4,15 @@ import com.scorefull.academic.subject.Subject;
 import com.scorefull.academic.subject.SubjectRepository;
 import com.scorefull.common.ApprovalStatus;
 import com.scorefull.common.PageResponse;
+import com.scorefull.paper.bookmark.PaperBookmarkRepository;
+import com.scorefull.paper.rating.PaperRatingRepository;
 import com.scorefull.user.CurrentUserService;
 import com.scorefull.user.Role;
 import com.scorefull.user.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -19,6 +22,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 @Service
 @RequiredArgsConstructor
 public class PaperService {
@@ -27,6 +36,8 @@ public class PaperService {
 
     private final PaperRepository paperRepository;
     private final SubjectRepository subjectRepository;
+    private final PaperRatingRepository paperRatingRepository;
+    private final PaperBookmarkRepository paperBookmarkRepository;
     private final FileStorageService fileStorageService;
     private final CurrentUserService currentUserService;
 
@@ -53,9 +64,9 @@ public class PaperService {
                 Math.min(pageable.getPageSize(), MAX_PAGE_SIZE),
                 pageable.getSort());
 
-        Page<PaperResponse> page = paperRepository.findAll(spec, boundedPageable)
-                .map(PaperResponse::from);
-        return PageResponse.from(page);
+        Page<Paper> paperPage = paperRepository.findAll(spec, boundedPageable);
+        List<PaperResponse> enriched = toPaperResponses(paperPage.getContent(), currentUser);
+        return PageResponse.from(new PageImpl<>(enriched, boundedPageable, paperPage.getTotalElements()));
     }
 
     private Specification<Paper> buildSpecification(PaperFilter filter, Long effectiveUniversityId) {
@@ -109,8 +120,44 @@ public class PaperService {
     }
 
     @Transactional(readOnly = true)
-    public PaperResponse getPaperById(Long id) {
-        return PaperResponse.from(findPaper(id));
+    public PaperResponse getPaperById(User currentUser, Long id) {
+        return toPaperResponse(findPaper(id), currentUser);
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaperResponse> toPaperResponses(List<Paper> papers, User currentUser) {
+        if (papers.isEmpty()) {
+            return List.of();
+        }
+        List<Long> paperIds = papers.stream().map(Paper::getId).toList();
+
+        Map<Long, PaperRatingRepository.PaperRatingStatsProjection> statsByPaperId = paperRatingRepository
+                .findStatsByPaperIds(paperIds)
+                .stream()
+                .collect(Collectors.toMap(
+                        PaperRatingRepository.PaperRatingStatsProjection::getPaperId,
+                        Function.identity()));
+
+        Set<Long> bookmarkedIds = currentUser != null
+                ? paperBookmarkRepository.findBookmarkedPaperIds(currentUser.getId(), paperIds)
+                : Set.of();
+
+        return papers.stream()
+                .map(paper -> {
+                    PaperRatingRepository.PaperRatingStatsProjection stats = statsByPaperId.get(paper.getId());
+                    long ratingCount = stats != null ? stats.getRatingCount() : 0L;
+                    Double avgDifficulty = stats != null && stats.getAverageDifficulty() != null
+                            ? Math.round(stats.getAverageDifficulty() * 10.0) / 10.0
+                            : null;
+                    long mustDoCount = stats != null ? stats.getMustDoCount() : 0L;
+                    boolean bookmarked = bookmarkedIds.contains(paper.getId());
+                    return PaperResponse.from(paper, ratingCount, avgDifficulty, mustDoCount, bookmarked);
+                })
+                .toList();
+    }
+
+    private PaperResponse toPaperResponse(Paper paper, User currentUser) {
+        return toPaperResponses(List.of(paper), currentUser).getFirst();
     }
 
     @Transactional
@@ -144,7 +191,7 @@ public class PaperService {
                 : findApprovedSubjectForManagement(currentUser, request.subjectId());
 
         applyRequestFields(paper, request, targetSubject);
-        return PaperResponse.from(paperRepository.save(paper));
+        return toPaperResponse(paperRepository.save(paper), currentUser);
     }
 
     @Transactional
@@ -155,7 +202,7 @@ public class PaperService {
 
         paper.setTeacherRecommended(request.teacherRecommended());
         paper.setTeacherNote(request.teacherNote() != null ? request.teacherNote().trim() : null);
-        return PaperResponse.from(paperRepository.save(paper));
+        return toPaperResponse(paperRepository.save(paper), currentUser);
     }
 
     @Transactional
@@ -164,6 +211,8 @@ public class PaperService {
         assertCanModifyPaper(currentUser, paper);
 
         String storedFileName = paper.getStoredFileName();
+        paperRatingRepository.deleteByPaperId(id);
+        paperBookmarkRepository.deleteByPaperId(id);
         paperRepository.delete(paper);
         paperRepository.flush();
         fileStorageService.deleteIfExists(storedFileName);
@@ -180,7 +229,7 @@ public class PaperService {
             paper.setStoredFileName(newStoredName);
             paper.setOriginalFileName(fileStorageService.sanitizeFilename(file.getOriginalFilename()));
             paper.setFileSize(file.getSize());
-            PaperResponse response = PaperResponse.from(paperRepository.save(paper));
+            PaperResponse response = toPaperResponse(paperRepository.save(paper), currentUser);
             fileStorageService.deleteIfExists(oldStoredName);
             return response;
         } catch (RuntimeException ex) {

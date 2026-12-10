@@ -28,9 +28,22 @@ public record PaperResponse(
         Long fileSize,
         boolean hasFile,
         long downloadCount,
+        long ratingCount,
+        Double averageDifficulty,
+        long mustDoCount,
+        boolean bookmarked,
         Instant createdAt
 ) {
     public static PaperResponse from(Paper paper) {
+        return from(paper, 0L, null, 0L, false);
+    }
+
+    public static PaperResponse from(
+            Paper paper,
+            long ratingCount,
+            Double averageDifficulty,
+            long mustDoCount,
+            boolean bookmarked) {
         Subject subject = paper.getSubject();
         Course course = subject.getCourse();
         University university = course.getUniversity();
@@ -57,6 +70,10 @@ public record PaperResponse(
                 paper.getFileSize(),
                 paper.getStoredFileName() != null,
                 paper.getDownloadCount() != null ? paper.getDownloadCount() : 0L,
+                ratingCount,
+                averageDifficulty,
+                mustDoCount,
+                bookmarked,
                 paper.getCreatedAt()
         );
     }

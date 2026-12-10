@@ -59,7 +59,8 @@ public class PaperController {
 
     @GetMapping("/{id}")
     public PaperResponse getById(@PathVariable Long id) {
-        return paperService.getPaperById(id);
+        User currentUser = currentUserService.requireApprovedUser();
+        return paperService.getPaperById(currentUser, id);
     }
 
     @PostMapping

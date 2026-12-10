@@ -65,6 +65,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/universities/register").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/university-admin/**").hasRole("UNIVERSITY_ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/papers/*/ratings").hasRole("STUDENT")
+                        .requestMatchers(HttpMethod.DELETE, "/api/papers/*/ratings/me").hasRole("STUDENT")
                         .requestMatchers(HttpMethod.POST,
                                 "/api/papers/**",
                                 "/api/courses/**",
