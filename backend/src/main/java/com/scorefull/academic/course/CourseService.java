@@ -52,7 +52,11 @@ public class CourseService {
     }
 
     public CourseResponse getCourseById(Long id) {
-        return CourseResponse.from(findCourse(id));
+        Course course = findCourse(id);
+        if (course.getUniversity().getStatus() != ApprovalStatus.APPROVED) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Course not found");
+        }
+        return CourseResponse.from(course);
     }
 
     public CourseResponse createCourse(User currentUser, CourseRequest request) {

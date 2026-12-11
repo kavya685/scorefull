@@ -128,6 +128,9 @@ public class PollService {
     @Transactional(readOnly = true)
     public PollResponse getPollById(User currentUser, Long id) {
         Poll poll = findPoll(id);
+        if (poll.getUniversity() != null && poll.getUniversity().getStatus() != ApprovalStatus.APPROVED) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Poll not found");
+        }
         return toPollResponses(List.of(poll), currentUser).getFirst();
     }
 

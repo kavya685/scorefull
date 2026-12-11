@@ -60,6 +60,15 @@ public class UniversityService {
         return getUniversitiesByStatus(ApprovalStatus.APPROVED);
     }
 
+    public UniversityResponse getApprovedUniversityById(Long id) {
+        University university = universityRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "University not found"));
+        if (university.getStatus() != ApprovalStatus.APPROVED) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "University not found");
+        }
+        return UniversityResponse.from(university);
+    }
+
     public List<UniversityResponse> getUniversitiesByStatus(ApprovalStatus status) {
         List<University> universities = status != null
                 ? universityRepository.findByStatus(status)

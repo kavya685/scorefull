@@ -107,10 +107,11 @@ Once running, open **Swagger UI** at `http://localhost:8080/swagger-ui.html` (Op
 - `POST /api/auth/login` — Authenticate any approved role and receive a JWT + user profile
 - `GET /api/users/me` — Get the logged-in user's profile
 - `PUT /api/users/me/profile` — Update `fullName`, `gender`, and (for students) switch `universityId`
+- `PUT /api/users/me/password` — Change current user's password
 
 ### Universities & Admin Moderation
 - `POST /api/universities/register` — Register a university + `UNIVERSITY_ADMIN` account (public)
-- `GET /api/universities` — List approved universities (public)
+- `GET /api/universities` & `GET /api/universities/{id}` — List or fetch approved universities (public)
 - `GET /api/admin/universities?status=` — List universities (`ADMIN`)
 - `PUT /api/admin/universities/{id}/approve` & `/reject` — Approve or reject a university (`ADMIN`)
 - `GET /api/university-admin/teachers?status=` — List teachers for your university (`UNIVERSITY_ADMIN`)
@@ -122,10 +123,11 @@ Once running, open **Swagger UI** at `http://localhost:8080/swagger-ui.html` (Op
 - `GET /api/subjects?courseId=&universityId=&semester=&q=&allUniversities=` & `GET /api/subjects/{id}`
 - `POST /api/subjects`, `PUT /api/subjects/{id}`, `DELETE /api/subjects/{id}`
 
-### Question Papers, Ratings, Bookmarks & Reports
-- `GET /api/papers` — Paginated search & filtering (`universityId`, `courseId`, `semester`, `subjectId`, `examYear`, `examType`, `difficulty`, `frequentlyAsked`, `teacherRecommended`, `q`, `allUniversities`, `page`, `size`, `sort`)
+### Question Papers, Solutions, Ratings, Bookmarks & Reports
+- `GET /api/papers` — Paginated search & filtering (`universityId`, `courseId`, `semester`, `subjectId`, `examYear`, `examType`, `difficulty`, `frequentlyAsked`, `teacherRecommended`, `hasSolution`, `q`, `allUniversities`, `page`, `size`, `sort` including `mustDoCount` & `averageDifficulty`)
 - `GET /api/papers/{id}`, `GET /api/papers/{id}/file`
 - `POST /api/papers`, `POST /api/papers/upload` (single-step multipart), `POST /api/papers/{id}/file`, `PUT /api/papers/{id}`, `DELETE /api/papers/{id}`
+- `POST /api/papers/{id}/solution`, `GET /api/papers/{id}/solution`, `DELETE /api/papers/{id}/solution` — Attach, download, or remove solution/answer key PDFs
 - `PATCH /api/papers/{id}/recommendation` — Teacher / admin recommendation & exam tip
 - `POST /api/papers/{paperId}/ratings`, `GET /api/papers/{paperId}/ratings`, `GET /api/papers/{paperId}/ratings/summary`, `DELETE /api/papers/{paperId}/ratings/me`
 - `GET /api/bookmarks`, `POST /api/bookmarks/{paperId}`, `DELETE /api/bookmarks/{paperId}`

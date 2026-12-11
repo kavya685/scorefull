@@ -10,6 +10,7 @@ public record PaperFilter(
         Difficulty difficulty,
         Boolean frequentlyAsked,
         Boolean teacherRecommended,
+        Boolean hasSolution,
         String q,
         boolean allUniversities
 ) {

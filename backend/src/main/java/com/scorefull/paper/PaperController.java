@@ -47,13 +47,14 @@ public class PaperController {
             @RequestParam(required = false) Difficulty difficulty,
             @RequestParam(required = false) Boolean frequentlyAsked,
             @RequestParam(required = false) Boolean teacherRecommended,
+            @RequestParam(required = false) Boolean hasSolution,
             @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "false") boolean allUniversities,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         User currentUser = currentUserService.requireApprovedUser();
         PaperFilter filter = new PaperFilter(
                 universityId, courseId, semester, subjectId, examYear,
-                examType, difficulty, frequentlyAsked, teacherRecommended, q, allUniversities);
+                examType, difficulty, frequentlyAsked, teacherRecommended, hasSolution, q, allUniversities);
         return paperService.getPapers(currentUser, filter, pageable);
     }
 
@@ -114,5 +115,27 @@ public class PaperController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename(payload.fileName()).build().toString())
                 .body(payload.resource());
+    }
+
+    @PostMapping("/{id}/solution")
+    public PaperResponse uploadSolution(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        User currentUser = currentUserService.requireApprovedUser();
+        return paperService.uploadSolution(currentUser, id, file);
+    }
+
+    @GetMapping("/{id}/solution")
+    public ResponseEntity<Resource> downloadSolution(@PathVariable Long id) {
+        PaperService.DownloadPayload payload = paperService.prepareSolutionDownload(id);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(payload.fileName()).build().toString())
+                .body(payload.resource());
+    }
+
+    @DeleteMapping("/{id}/solution")
+    public PaperResponse deleteSolution(@PathVariable Long id) {
+        User currentUser = currentUserService.requireApprovedUser();
+        return paperService.deleteSolution(currentUser, id);
     }
 }

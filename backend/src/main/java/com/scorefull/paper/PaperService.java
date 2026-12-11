@@ -5,18 +5,24 @@ import com.scorefull.academic.subject.SubjectRepository;
 import com.scorefull.common.ApprovalStatus;
 import com.scorefull.common.PageResponse;
 import com.scorefull.paper.bookmark.PaperBookmarkRepository;
+import com.scorefull.paper.rating.PaperRating;
 import com.scorefull.paper.rating.PaperRatingRepository;
 import com.scorefull.paper.report.PaperReportRepository;
 import com.scorefull.poll.PollRepository;
 import com.scorefull.user.CurrentUserService;
 import com.scorefull.user.Role;
 import com.scorefull.user.User;
+import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.Order;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -62,18 +68,31 @@ public class PaperService {
                 ? currentUser.getUniversity().getId()
                 : filter.universityId();
 
-        Specification<Paper> spec = buildSpecification(filter, effectiveUniversityId);
+        Sort.Order customSort = extractCustomRatingSort(pageable.getSort());
+        Specification<Paper> spec = buildSpecification(filter, effectiveUniversityId, customSort);
         Pageable boundedPageable = PageRequest.of(
                 pageable.getPageNumber(),
                 Math.min(pageable.getPageSize(), MAX_PAGE_SIZE),
-                pageable.getSort());
+                customSort != null ? Sort.unsorted() : pageable.getSort());
 
         Page<Paper> paperPage = paperRepository.findAll(spec, boundedPageable);
         List<PaperResponse> enriched = toPaperResponses(paperPage.getContent(), currentUser);
         return PageResponse.from(new PageImpl<>(enriched, boundedPageable, paperPage.getTotalElements()));
     }
 
-    private Specification<Paper> buildSpecification(PaperFilter filter, Long effectiveUniversityId) {
+    private Sort.Order extractCustomRatingSort(Sort sort) {
+        for (Sort.Order order : sort) {
+            if ("mustDoCount".equals(order.getProperty()) || "averageDifficulty".equals(order.getProperty())) {
+                return order;
+            }
+        }
+        return null;
+    }
+
+    private Specification<Paper> buildSpecification(
+            PaperFilter filter,
+            Long effectiveUniversityId,
+            Sort.Order customSort) {
         Specification<Paper> spec = (root, query, cb) ->
                 cb.equal(root.get("subject").get("course").get("university").get("status"), ApprovalStatus.APPROVED);
 
@@ -114,18 +133,50 @@ public class PaperService {
                     ? cb.isTrue(root.get("teacherRecommended"))
                     : cb.or(cb.isFalse(root.get("teacherRecommended")), cb.isNull(root.get("teacherRecommended"))));
         }
+        if (filter.hasSolution() != null) {
+            spec = spec.and((root, query, cb) -> Boolean.TRUE.equals(filter.hasSolution())
+                    ? cb.isNotNull(root.get("solutionStoredFileName"))
+                    : cb.isNull(root.get("solutionStoredFileName")));
+        }
         if (filter.q() != null && !filter.q().isBlank()) {
             String pattern = "%" + filter.q().trim().toLowerCase() + "%";
             spec = spec.and((root, query, cb) -> cb.or(
                     cb.like(cb.lower(root.get("title")), pattern),
                     cb.like(cb.lower(root.get("subject").get("name")), pattern)));
         }
+        if (customSort != null) {
+            spec = spec.and((root, query, cb) -> {
+                Class<?> resultType = query.getResultType();
+                if (resultType != Long.class && resultType != long.class) {
+                    Order primary;
+                    if ("mustDoCount".equals(customSort.getProperty())) {
+                        Subquery<Long> sub = query.subquery(Long.class);
+                        Root<PaperRating> ratingRoot = sub.from(PaperRating.class);
+                        sub.select(cb.count(ratingRoot));
+                        sub.where(
+                                cb.equal(ratingRoot.get("paper"), root),
+                                cb.isTrue(ratingRoot.get("mustDo")));
+                        primary = customSort.isAscending() ? cb.asc(sub) : cb.desc(sub);
+                    } else {
+                        Subquery<Double> sub = query.subquery(Double.class);
+                        Root<PaperRating> ratingRoot = sub.from(PaperRating.class);
+                        sub.select(cb.avg(ratingRoot.get("difficultyScore")));
+                        sub.where(cb.equal(ratingRoot.get("paper"), root));
+                        Expression<Double> avgOrFallback = cb.coalesce(
+                                sub, customSort.isAscending() ? 999.0 : 0.0);
+                        primary = customSort.isAscending() ? cb.asc(avgOrFallback) : cb.desc(avgOrFallback);
+                    }
+                    query.orderBy(primary, cb.desc(root.get("createdAt")));
+                }
+                return cb.conjunction();
+            });
+        }
         return spec;
     }
 
     @Transactional(readOnly = true)
     public PaperResponse getPaperById(User currentUser, Long id) {
-        return toPaperResponse(findPaper(id), currentUser);
+        return toPaperResponse(findApprovedPaper(id), currentUser);
     }
 
     @Transactional(readOnly = true)
@@ -215,6 +266,7 @@ public class PaperService {
         assertCanModifyPaper(currentUser, paper);
 
         String storedFileName = paper.getStoredFileName();
+        String solutionStoredFileName = paper.getSolutionStoredFileName();
         paperRatingRepository.deleteByPaperId(id);
         paperBookmarkRepository.deleteByPaperId(id);
         paperReportRepository.deleteByPaperId(id);
@@ -222,6 +274,7 @@ public class PaperService {
         paperRepository.delete(paper);
         paperRepository.flush();
         fileStorageService.deleteIfExists(storedFileName);
+        fileStorageService.deleteIfExists(solutionStoredFileName);
     }
 
     @Transactional
@@ -246,7 +299,7 @@ public class PaperService {
 
     @Transactional
     public DownloadPayload prepareDownload(Long id) {
-        Paper paper = findPaper(id);
+        Paper paper = findApprovedPaper(id);
         if (paper.getStoredFileName() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This paper has no file yet");
         }
@@ -258,6 +311,56 @@ public class PaperService {
                 ? fileStorageService.sanitizeFilename(paper.getOriginalFileName())
                 : "paper-" + id + ".pdf";
         return new DownloadPayload(resource, downloadName);
+    }
+
+    @Transactional
+    public PaperResponse uploadSolution(User currentUser, Long paperId, MultipartFile file) {
+        Paper paper = findApprovedPaper(paperId);
+        currentUserService.assertCanManageUniversity(
+                currentUser, paper.getSubject().getCourse().getUniversity().getId());
+
+        String oldStoredName = paper.getSolutionStoredFileName();
+        String newStoredName = fileStorageService.savePdf(file);
+        try {
+            paper.setSolutionStoredFileName(newStoredName);
+            paper.setSolutionOriginalFileName(fileStorageService.sanitizeFilename(file.getOriginalFilename()));
+            paper.setSolutionFileSize(file.getSize());
+            PaperResponse response = toPaperResponse(paperRepository.save(paper), currentUser);
+            fileStorageService.deleteIfExists(oldStoredName);
+            return response;
+        } catch (RuntimeException ex) {
+            fileStorageService.deleteIfExists(newStoredName);
+            throw ex;
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public DownloadPayload prepareSolutionDownload(Long id) {
+        Paper paper = findApprovedPaper(id);
+        if (paper.getSolutionStoredFileName() == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "This paper has no solution yet");
+        }
+
+        Resource resource = fileStorageService.load(paper.getSolutionStoredFileName());
+        String downloadName = paper.getSolutionOriginalFileName() != null
+                ? fileStorageService.sanitizeFilename(paper.getSolutionOriginalFileName())
+                : "paper-" + id + "-solution.pdf";
+        return new DownloadPayload(resource, downloadName);
+    }
+
+    @Transactional
+    public PaperResponse deleteSolution(User currentUser, Long paperId) {
+        Paper paper = findApprovedPaper(paperId);
+        currentUserService.assertCanManageUniversity(
+                currentUser, paper.getSubject().getCourse().getUniversity().getId());
+
+        String oldStoredName = paper.getSolutionStoredFileName();
+        paper.setSolutionStoredFileName(null);
+        paper.setSolutionOriginalFileName(null);
+        paper.setSolutionFileSize(null);
+        PaperResponse response = toPaperResponse(paperRepository.save(paper), currentUser);
+        fileStorageService.deleteIfExists(oldStoredName);
+        return response;
     }
 
     private Paper buildPaper(User currentUser, PaperRequest request) {
@@ -303,6 +406,14 @@ public class PaperService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                     "Teachers can only edit or delete papers they uploaded");
         }
+    }
+
+    private Paper findApprovedPaper(Long id) {
+        Paper paper = findPaper(id);
+        if (paper.getSubject().getCourse().getUniversity().getStatus() != ApprovalStatus.APPROVED) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Paper not found");
+        }
+        return paper;
     }
 
     private Paper findPaper(Long id) {

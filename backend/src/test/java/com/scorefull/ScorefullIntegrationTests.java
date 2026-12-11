@@ -86,6 +86,9 @@ class ScorefullIntegrationTests {
                                 """))
                 .andExpect(status().isForbidden());
 
+        mockMvc.perform(get("/api/universities/{id}", univAId))
+                .andExpect(status().isNotFound());
+
         // Super-admin approves both universities
         mockMvc.perform(put("/api/admin/universities/{id}/approve", univAId)
                         .header("Authorization", "Bearer " + adminToken))
@@ -99,6 +102,10 @@ class ScorefullIntegrationTests {
         mockMvc.perform(get("/api/universities"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)));
+
+        mockMvc.perform(get("/api/universities/{id}", univAId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name", is("Alpha University")));
 
         String univAAdminToken = login("admin@alpha.edu", "Password123!");
         String univBAdminToken = login("admin@beta.edu", "Password123!");
@@ -321,6 +328,68 @@ class ScorefullIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.downloadCount", is(1)));
 
+        // Solution PDF upload, filter, download, and delete
+        MockMultipartFile solutionPdf = new MockMultipartFile(
+                "file",
+                "os-2024-solution.pdf",
+                MediaType.APPLICATION_PDF_VALUE,
+                "%PDF-1.4\n%solution-content\n".getBytes(StandardCharsets.UTF_8));
+        mockMvc.perform(multipart("/api/papers/{id}/solution", paperId)
+                        .file(solutionPdf)
+                        .header("Authorization", "Bearer " + teacherToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasSolution", is(true)));
+
+        mockMvc.perform(get("/api/papers")
+                        .param("allUniversities", "true")
+                        .param("hasSolution", "true")
+                        .param("sort", "mustDoCount,desc")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements", is(1)));
+
+        mockMvc.perform(get("/api/papers")
+                        .param("allUniversities", "true")
+                        .param("sort", "averageDifficulty,desc")
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements", is(1)));
+
+        mockMvc.perform(get("/api/papers/{id}/solution", paperId)
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.APPLICATION_PDF));
+
+        mockMvc.perform(delete("/api/papers/{id}/solution", paperId)
+                        .header("Authorization", "Bearer " + teacherToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasSolution", is(false)));
+
+        // Re-upload solution so paper delete cleans up both PDFs
+        mockMvc.perform(multipart("/api/papers/{id}/solution", paperId)
+                        .file(solutionPdf)
+                        .header("Authorization", "Bearer " + teacherToken))
+                .andExpect(status().isOk());
+
+        // Student password change
+        mockMvc.perform(put("/api/users/me/password")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"WrongPass!","newPassword":"NewPassword123!"}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(put("/api/users/me/password")
+                        .header("Authorization", "Bearer " + studentToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"currentPassword":"Password123!","newPassword":"NewPassword123!"}
+                                """))
+                .andExpect(status().isNoContent());
+
+        studentToken = login("asha@student.edu", "NewPassword123!");
+
         // 6. Polls: create, vote, switch vote, close
         MvcResult pollRes = mockMvc.perform(post("/api/polls")
                         .header("Authorization", "Bearer " + studentToken)
@@ -424,6 +493,27 @@ class ScorefullIntegrationTests {
                 .andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/papers/{id}", paperId)
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isNotFound());
+
+        // 10. Rejecting a university hides its courses/subjects/polls from direct GET /{id}
+        mockMvc.perform(put("/api/admin/universities/{id}/reject", univAId)
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status", is("REJECTED")));
+
+        mockMvc.perform(get("/api/universities/{id}", univAId))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/courses/{id}", courseId)
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/subjects/{id}", subjectId)
+                        .header("Authorization", "Bearer " + studentToken))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(get("/api/polls/{id}", pollId)
                         .header("Authorization", "Bearer " + studentToken))
                 .andExpect(status().isNotFound());
     }

@@ -109,6 +109,18 @@ public class UserService {
         return UserResponse.from(userRepository.save(currentUser));
     }
 
+    public void changePassword(User currentUser, ChangePasswordRequest request) {
+        if (!passwordEncoder.matches(request.currentPassword(), currentUser.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
+        }
+        if (passwordEncoder.matches(request.newPassword(), currentUser.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "New password must be different from your current password");
+        }
+        currentUser.setPassword(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(currentUser);
+    }
+
     public List<UserResponse> getPendingTeachers() {
         return userRepository.findByRoleAndStatus(TEACHER, ApprovalStatus.PENDING)
                 .stream()

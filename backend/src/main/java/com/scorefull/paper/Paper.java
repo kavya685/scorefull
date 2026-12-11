@@ -50,6 +50,12 @@ public class Paper {
 
     private Long fileSize;
 
+    private String solutionOriginalFileName;
+
+    private String solutionStoredFileName;
+
+    private Long solutionFileSize;
+
     private Long downloadCount = 0L;
 
     private Instant createdAt = Instant.now();

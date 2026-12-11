@@ -74,7 +74,11 @@ public class SubjectService {
     }
 
     public SubjectResponse getSubjectById(Long id) {
-        return SubjectResponse.from(findSubject(id));
+        Subject subject = findSubject(id);
+        if (subject.getCourse().getUniversity().getStatus() != ApprovalStatus.APPROVED) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Subject not found");
+        }
+        return SubjectResponse.from(subject);
     }
 
     public SubjectResponse createSubject(User currentUser, SubjectRequest request) {
