@@ -1,38 +1,39 @@
 # 📚 ScoreFull
 
-**ScoreFull** is a university-centric previous year question paper (PYQ) platform built to help students prepare smarter for exams. Students can discover, filter, and download previous year question papers organized cleanly by **University → Course → Semester → Subject**, while verified teachers and university admins keep academic catalogs accurate and exam-focused.
+**ScoreFull** is a university-centric previous year question paper (PYQ) platform built to help students prepare smarter for exams. Students can discover, filter, rate, bookmark, and download previous year question papers organized cleanly by **University → Course → Semester → Subject**, while verified teachers and university admins keep academic catalogs accurate and exam-focused.
 
 ---
 
 ## ✨ What ScoreFull Does
 
 ### 🎓 For Students
-- **Personalized University Feed:** Pick your university (and build your profile) to immediately browse courses, subjects, and papers relevant to your degree.
-- **Explore Across Universities:** Switch universities anytime to explore question papers from other universities for extra practice and broader preparation.
-- **Smart Filtering & Download:** Quickly narrow down papers by course, semester, subject, exam year, difficulty, and frequently asked tags, then download PDFs directly.
-- **Exam-Prep Insights *(Planned)*:**
-  - ⭐ **Community Ratings & "Must-Do" Votes:** Rate how hard a paper actually felt and mark papers as *Must-Do before exams* so peers know what to prioritize.
-  - 🔖 **Bookmarks:** Save important papers for quick last-minute revision.
-  - 📊 **Polls:** Ask or vote in student/teacher polls (e.g., unit weightage, toughest papers, or solution requests).
-  - 🚩 **Report Issues:** Flag blurry scans, wrong subjects, or broken PDFs.
+- **Personalized University Feed:** Pick your university in your profile to automatically load courses, subjects, papers, and polls relevant to your university.
+- **Explore Across Universities:** Switch universities anytime in your profile or filter explicitly by another `universityId` / `allUniversities=true` to explore question papers from any approved university.
+- **Smart Filtering & Download:** Filter papers by course, semester (`1–8`), subject, exam year, exam type, difficulty, frequently asked, teacher-recommended, and keyword search (`q`), then download PDFs directly.
+- **Community Ratings & "Must-Do" Votes:** Rate how hard a paper felt (`1–5`), mark it as *Must-Do before exams*, and leave short exam tips—helping peers spot high-yield papers.
+- **Bookmarks:** Save important papers for quick last-minute revision.
+- **Polls:** Create and vote in student/teacher polls scoped to a university, subject, or specific paper.
+- **Report Issues:** Flag broken PDFs, blurry scans, wrong subjects/years, or duplicates for moderation.
 
 ### 👩‍🏫 For Teachers
-- **University-Verified Onboarding:** Register under your university and get verified by your university's admin.
-- **Catalog & Paper Contributions:** Create courses and subjects for your university and upload previous year question papers (PDFs) with exam metadata.
-- **Highlight High-Yield Papers *(Planned)*:** Tag papers as *Most Important* / *Must-Do* with short exam tips, attach solution PDFs, and run subject polls for students.
+- **University-Verified Onboarding:** Register under an approved university and get verified by your university's admin.
+- **Catalog & Paper Contributions:** Create/manage courses and subjects for your university and upload question papers (single-step multipart or two-step metadata + PDF upload) with PDF validation.
+- **Highlight High-Yield Papers:** Tag papers as *Most Important* (`teacherRecommended`) with exam-prep notes (`teacherNote`), and run polls for students.
 
 ### 🏛️ For Universities (`UNIVERSITY_ADMIN`) & Platform Admin (`ADMIN`)
-- **Two-Tier Verification:**
-  - ScoreFull `ADMIN` reviews and approves registering universities.
-  - Each approved `UNIVERSITY_ADMIN` manages and verifies teachers belonging to their own university—including revoking access if a teacher leaves.
+- **Two-Tier Moderation:**
+  - ScoreFull `ADMIN` reviews, approves, or rejects registering universities.
+  - Each approved `UNIVERSITY_ADMIN` manages and verifies teachers belonging to their own university—including revoking access immediately if a teacher leaves.
+  - Both `UNIVERSITY_ADMIN` (scoped to their university) and `ADMIN` can review and resolve/dismiss reported paper issues.
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Backend:** Java 21, Spring Boot 4.1.2
-- **Database:** PostgreSQL + Spring Data JPA / Hibernate
-- **Security:** Spring Security + OAuth2 Resource Server (Stateless HS256 JWT)
+- **Database:** PostgreSQL + Spring Data JPA / Hibernate (H2 for isolated test profile)
+- **Security:** Spring Security + OAuth2 Resource Server (Stateless HS256 JWT + live account status filter)
+- **API Docs:** SpringDoc OpenAPI / Swagger UI (`3.2.1`)
 - **Validation & Utilities:** Jakarta Bean Validation, Lombok
 - **Build Tool:** Maven Wrapper (`./mvnw`)
 
@@ -49,13 +50,17 @@ scorefull/
     └── src/main/
         ├── resources/application.properties
         └── java/com/scorefull/
-            ├── common/                   # Security, JWT config, CORS, status filter, global errors
+            ├── common/                   # Security, JWT config, CORS, OpenAPI, pagination, status filter, global errors
             ├── user/                     # Users, roles, auth, profile, admin & university-admin APIs
             ├── academic/
             │   ├── university/           # University registration & approval
-            │   ├── course/               # Courses under a university
-            │   └── subject/              # Subjects & semesters under a course
-            └── paper/                    # Question papers & PDF upload/download
+            │   ├── course/               # University-scoped courses
+            │   └── subject/              # Subjects & semesters under courses
+            ├── paper/                    # Papers, multi-filter search, PDF storage
+            │   ├── rating/               # Student difficulty & must-do ratings
+            │   ├── bookmark/             # Saved papers
+            │   └── report/               # Issue reporting & moderation
+            └── poll/                     # Student & teacher polls
 ```
 
 ---
@@ -79,25 +84,25 @@ ADMIN_PASSWORD=your_strong_admin_password
 CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
 ```
 
-### Run & Test
+### Run, Test & API Docs
 
 ```bash
 cd backend
 
-# Run tests
+# Run unit & end-to-end integration tests
 ./mvnw test
 
 # Start the backend server
 ./mvnw spring-boot:run
 ```
 
-On startup, `AdminSeeder` automatically seeds the `ADMIN` account if it does not already exist.
+Once running, open **Swagger UI** at `http://localhost:8080/swagger-ui.html` (OpenAPI JSON at `/v3/api-docs`). On startup, `AdminSeeder` automatically seeds the `ADMIN` account if it does not already exist.
 
 ---
 
-## 🔐 Currently Implemented Backend APIs
+## 🔐 Backend API Overview
 
-### Auth & User Profile
+### Auth & Profile
 - `POST /api/auth/signup` — Register as `STUDENT` or `TEACHER` (`TEACHER` requires an approved `universityId`)
 - `POST /api/auth/login` — Authenticate any approved role and receive a JWT + user profile
 - `GET /api/users/me` — Get the logged-in user's profile
@@ -106,16 +111,30 @@ On startup, `AdminSeeder` automatically seeds the `ADMIN` account if it does not
 ### Universities & Admin Moderation
 - `POST /api/universities/register` — Register a university + `UNIVERSITY_ADMIN` account (public)
 - `GET /api/universities` — List approved universities (public)
-- `GET /api/admin/universities?status=` — List universities by status (`ADMIN`)
+- `GET /api/admin/universities?status=` — List universities (`ADMIN`)
 - `PUT /api/admin/universities/{id}/approve` & `/reject` — Approve or reject a university (`ADMIN`)
-- `GET /api/university-admin/teachers?status=` — List university teachers (`UNIVERSITY_ADMIN`)
+- `GET /api/university-admin/teachers?status=` — List teachers for your university (`UNIVERSITY_ADMIN`)
 - `PUT /api/university-admin/teachers/{id}/approve` & `/reject` — Approve, reject, or revoke a teacher (`UNIVERSITY_ADMIN`)
 
-### Base Academic & Paper Endpoints *(next modules will expand filtering, scoping, and search)*
-- `GET` / `POST /api/courses` — List or create courses
-- `GET` / `POST /api/subjects` — List or create subjects (semesters 1–8)
-- `GET` / `POST /api/papers` — List or create question paper metadata
-- `POST` / `GET /api/papers/{id}/file` — Upload or download paper PDFs
+### Academic Catalog (`TEACHER` / `UNIVERSITY_ADMIN` / `ADMIN` for writes, university-scoped)
+- `GET /api/courses?universityId=&q=&allUniversities=` & `GET /api/courses/{id}`
+- `POST /api/courses`, `PUT /api/courses/{id}`, `DELETE /api/courses/{id}`
+- `GET /api/subjects?courseId=&universityId=&semester=&q=&allUniversities=` & `GET /api/subjects/{id}`
+- `POST /api/subjects`, `PUT /api/subjects/{id}`, `DELETE /api/subjects/{id}`
+
+### Question Papers, Ratings, Bookmarks & Reports
+- `GET /api/papers` — Paginated search & filtering (`universityId`, `courseId`, `semester`, `subjectId`, `examYear`, `examType`, `difficulty`, `frequentlyAsked`, `teacherRecommended`, `q`, `allUniversities`, `page`, `size`, `sort`)
+- `GET /api/papers/{id}`, `GET /api/papers/{id}/file`
+- `POST /api/papers`, `POST /api/papers/upload` (single-step multipart), `POST /api/papers/{id}/file`, `PUT /api/papers/{id}`, `DELETE /api/papers/{id}`
+- `PATCH /api/papers/{id}/recommendation` — Teacher / admin recommendation & exam tip
+- `POST /api/papers/{paperId}/ratings`, `GET /api/papers/{paperId}/ratings`, `GET /api/papers/{paperId}/ratings/summary`, `DELETE /api/papers/{paperId}/ratings/me`
+- `GET /api/bookmarks`, `POST /api/bookmarks/{paperId}`, `DELETE /api/bookmarks/{paperId}`
+- `POST /api/papers/{paperId}/reports`, `GET /api/reports/me`, `GET /api/reports`, `PATCH /api/reports/{id}`
+
+### Polls
+- `POST /api/polls` — Create a poll (optionally scoped to `universityId`, `subjectId`, or `paperId`)
+- `GET /api/polls?universityId=&subjectId=&paperId=&openOnly=&q=&allUniversities=` & `GET /api/polls/{id}`
+- `POST /api/polls/{id}/vote`, `PATCH /api/polls/{id}/close`, `DELETE /api/polls/{id}`
 
 ---
 
@@ -124,6 +143,6 @@ On startup, `AdminSeeder` automatically seeds the `ADMIN` account if it does not
 - [x] **Module 1A:** University registration, `ApprovalStatus`, & super-admin approval
 - [x] **Module 1B:** University-scoped teacher approval/revocation, student profiles, & JWT claims
 - [x] **Module 1C:** Global exception handling & CORS configuration
-- [ ] **Module 2:** Academic catalog (filtered courses/subjects, DTOs, university-scoped CRUD & duplicate guards)
-- [ ] **Module 3:** Question papers (enhanced metadata, hardened PDF storage, multi-filter search & pagination, download stats)
-- [ ] **Module 4:** Engagement & exam prep (student difficulty & "must-do" ratings, teacher "most important" tags, student/teacher polls, bookmarks, reporting, OpenAPI/Swagger, integration tests)
+- [x] **Module 2:** Academic catalog (filtered courses/subjects, DTOs, university-scoped CRUD & duplicate/delete guards)
+- [x] **Module 3:** Question papers (metadata, hardened PDF storage, multi-filter search & pagination, edit/delete, teacher recommendations, download stats)
+- [x] **Module 4:** Student difficulty & "must-do" ratings, bookmarks, polls, issue reporting & moderation, Swagger/OpenAPI docs, and end-to-end integration tests

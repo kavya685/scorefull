@@ -61,6 +61,7 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error", "/api/auth/**").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/universities", "/api/universities/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/universities/register").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
