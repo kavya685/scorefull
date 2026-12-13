@@ -6,6 +6,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
+import { PapersPage } from './pages/PapersPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterUniversityPage } from './pages/RegisterUniversityPage';
 import { SignupPage } from './pages/SignupPage';
@@ -35,11 +36,7 @@ export function App() {
                 path="/papers"
                 element={
                   <ProtectedRoute>
-                    <ModulePlaceholderPage
-                      moduleCode="FE-2"
-                      title="Question Papers & Exam Prep Spotlight"
-                      description="Browse, filter, preview PDFs inline, and download question papers + solutions here in FE-2."
-                    />
+                    <PapersPage />
                   </ProtectedRoute>
                 }
               />

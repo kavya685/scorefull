@@ -123,7 +123,7 @@ export function HomePage() {
               PDF preview.
             </p>
             <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-              Coming in FE-2 <ArrowRight className="h-3.5 w-3.5" />
+              Open Papers Library <ArrowRight className="h-3.5 w-3.5" />
             </span>
           </Link>
 
