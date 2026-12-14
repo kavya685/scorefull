@@ -141,7 +141,7 @@ export function HomePage() {
               Keep high-yield and must-do papers one click away during exam week.
             </p>
             <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-              Coming in FE-3 <ArrowRight className="h-3.5 w-3.5" />
+              View Saved Bookmarks <ArrowRight className="h-3.5 w-3.5" />
             </span>
           </Link>
 
@@ -159,7 +159,7 @@ export function HomePage() {
               Vote on tough exam topics, paper difficulty, and teacher revision polls.
             </p>
             <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
-              Coming in FE-3 <ArrowRight className="h-3.5 w-3.5" />
+              Open Campus Polls <ArrowRight className="h-3.5 w-3.5" />
             </span>
           </Link>
         </section>

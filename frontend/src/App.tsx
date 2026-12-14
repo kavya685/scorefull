@@ -3,10 +3,12 @@ import { AppLayout } from './components/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { BookmarksPage } from './pages/BookmarksPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { PapersPage } from './pages/PapersPage';
+import { PollsPage } from './pages/PollsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterUniversityPage } from './pages/RegisterUniversityPage';
 import { SignupPage } from './pages/SignupPage';
@@ -45,11 +47,7 @@ export function App() {
                 path="/bookmarks"
                 element={
                   <ProtectedRoute>
-                    <ModulePlaceholderPage
-                      moduleCode="FE-3"
-                      title="Saved Bookmarks"
-                      description="Your bookmarked revision papers and must-do lists will live here in FE-3."
-                    />
+                    <BookmarksPage />
                   </ProtectedRoute>
                 }
               />
@@ -58,11 +56,7 @@ export function App() {
                 path="/polls"
                 element={
                   <ProtectedRoute>
-                    <ModulePlaceholderPage
-                      moduleCode="FE-3"
-                      title="Campus & Subject Polls"
-                      description="Create and vote in university, subject, and paper polls here in FE-3."
-                    />
+                    <PollsPage />
                   </ProtectedRoute>
                 }
               />

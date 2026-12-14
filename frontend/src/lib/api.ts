@@ -1,12 +1,21 @@
 import type {
   ApiErrorResponse,
+  BookmarkResponse,
   ChangePasswordRequest,
   CourseResponse,
+  CreatePollRequest,
+  CreateReportRequest,
   LoginRequest,
   LoginResponse,
   PageResponse,
   PaperQueryParams,
+  PaperRatingRequest,
+  PaperRatingResponse,
+  PaperRatingSummary,
+  PaperReportResponse,
   PaperResponse,
+  PollQueryParams,
+  PollResponse,
   SignupRequest,
   SubjectResponse,
   UniversityRegistrationRequest,
@@ -236,4 +245,85 @@ export function triggerBlobDownload(blob: Blob, fileName: string): void {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export const ratingApi = {
+  getSummary: (paperId: number) =>
+    apiFetch<PaperRatingSummary>(`/api/papers/${paperId}/ratings/summary`),
+
+  list: (paperId: number, page = 0, size = 10) =>
+    apiFetch<PageResponse<PaperRatingResponse>>(
+      `/api/papers/${paperId}/ratings${toQueryString({ page, size, sort: 'updatedAt,desc' })}`,
+    ),
+
+  upsert: (paperId: number, payload: PaperRatingRequest) =>
+    apiFetch<PaperRatingResponse>(`/api/papers/${paperId}/ratings`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteMine: (paperId: number) =>
+    apiFetch<void>(`/api/papers/${paperId}/ratings/me`, {
+      method: 'DELETE',
+    }),
+};
+
+export const bookmarkApi = {
+  list: (page = 0, size = 12) =>
+    apiFetch<PageResponse<PaperResponse>>(
+      `/api/bookmarks${toQueryString({ page, size })}`,
+    ),
+
+  add: (paperId: number) =>
+    apiFetch<BookmarkResponse>(`/api/bookmarks/${paperId}`, {
+      method: 'POST',
+    }),
+
+  remove: (paperId: number) =>
+    apiFetch<void>(`/api/bookmarks/${paperId}`, {
+      method: 'DELETE',
+    }),
+};
+
+export const reportApi = {
+  create: (paperId: number, payload: CreateReportRequest) =>
+    apiFetch<PaperReportResponse>(`/api/papers/${paperId}/reports`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  getMine: (page = 0, size = 10) =>
+    apiFetch<PageResponse<PaperReportResponse>>(
+      `/api/reports/me${toQueryString({ page, size })}`,
+    ),
+};
+
+export const pollApi = {
+  list: (params: PollQueryParams = {}) =>
+    apiFetch<PageResponse<PollResponse>>(`/api/polls${toQueryString({ ...params })}`),
+
+  getById: (id: number) => apiFetch<PollResponse>(`/api/polls/${id}`),
+
+  create: (payload: CreatePollRequest) =>
+    apiFetch<PollResponse>('/api/polls', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  vote: (id: number, optionId: number) =>
+    apiFetch<PollResponse>(`/api/polls/${id}/vote`, {
+      method: 'POST',
+      body: JSON.stringify({ optionId }),
+    }),
+
+  close: (id: number) =>
+    apiFetch<PollResponse>(`/api/polls/${id}/close`, {
+      method: 'PATCH',
+    }),
+
+  remove: (id: number) =>
+    apiFetch<void>(`/api/polls/${id}`, {
+      method: 'DELETE',
+    }),
+};
+
 

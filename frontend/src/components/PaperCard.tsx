@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   Award,
+  Bookmark,
   BookOpen,
   Download,
   Eye,
@@ -8,7 +9,7 @@ import {
   Flame,
   Star,
 } from 'lucide-react';
-import { paperApi, triggerBlobDownload } from '../lib/api';
+import { bookmarkApi, paperApi, triggerBlobDownload } from '../lib/api';
 import { formatExamType, formatFileSize } from '../lib/format';
 import type { PaperResponse } from '../types/api';
 import { DifficultyMeter } from './DifficultyMeter';
@@ -17,10 +18,17 @@ interface PaperCardProps {
   paper: PaperResponse;
   onSelect: (paper: PaperResponse) => void;
   onDownloaded?: (paperId: number) => void;
+  onPaperUpdated?: (paper: PaperResponse) => void;
 }
 
-export function PaperCard({ paper, onSelect, onDownloaded }: PaperCardProps) {
+export function PaperCard({
+  paper,
+  onSelect,
+  onDownloaded,
+  onPaperUpdated,
+}: PaperCardProps) {
   const [downloading, setDownloading] = useState(false);
+  const [togglingBookmark, setTogglingBookmark] = useState(false);
 
   const handleQuickDownload = async () => {
     if (!paper.hasFile || downloading) return;
@@ -41,10 +49,27 @@ export function PaperCard({ paper, onSelect, onDownloaded }: PaperCardProps) {
     }
   };
 
+  const handleToggleBookmark = async () => {
+    if (togglingBookmark) return;
+    setTogglingBookmark(true);
+    try {
+      if (paper.bookmarked) {
+        await bookmarkApi.remove(paper.id);
+      } else {
+        await bookmarkApi.add(paper.id);
+      }
+      onPaperUpdated?.({ ...paper, bookmarked: !paper.bookmarked });
+    } catch {
+      // ignore transient error
+    } finally {
+      setTogglingBookmark(false);
+    }
+  };
+
   return (
     <article className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-indigo-700">
       <div className="space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
               {paper.examYear} • {formatExamType(paper.examType)}
@@ -68,6 +93,21 @@ export function PaperCard({ paper, onSelect, onDownloaded }: PaperCardProps) {
               </span>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={handleToggleBookmark}
+            disabled={togglingBookmark}
+            aria-label={paper.bookmarked ? 'Remove bookmark' : 'Bookmark paper'}
+            title={paper.bookmarked ? 'Remove from Bookmarks' : 'Save to Bookmarks'}
+            className={`shrink-0 rounded-lg border p-1.5 transition ${
+              paper.bookmarked
+                ? 'border-indigo-300 bg-indigo-50 text-indigo-600 dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-400'
+                : 'border-slate-200 text-slate-400 hover:border-slate-300 hover:text-slate-700 dark:border-slate-700 dark:hover:text-slate-200'
+            }`}
+          >
+            <Bookmark className={`h-4 w-4 ${paper.bookmarked ? 'fill-current' : ''}`} />
+          </button>
         </div>
 
         <div>

@@ -676,6 +676,7 @@ export function PapersPage() {
                 paper={paper}
                 onSelect={setActivePaper}
                 onDownloaded={handleQuickDownloaded}
+                onPaperUpdated={handlePaperUpdated}
               />
             ))}
           </div>

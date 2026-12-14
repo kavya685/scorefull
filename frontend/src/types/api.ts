@@ -166,3 +166,120 @@ export interface PaperQueryParams {
   sort?: string;
 }
 
+export interface PaperRatingRequest {
+  difficultyScore: number;
+  mustDo: boolean;
+  review?: string;
+}
+
+export interface PaperRatingResponse {
+  id: number;
+  paperId: number;
+  userId: number;
+  userName: string;
+  difficultyScore: number;
+  mustDo: boolean;
+  review: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaperRatingSummary {
+  paperId: number;
+  totalRatings: number;
+  averageDifficulty: number | null;
+  mustDoCount: number;
+  mustDoPercentage: number;
+  myRating: PaperRatingResponse | null;
+}
+
+export interface BookmarkResponse {
+  id: number;
+  paperId: number;
+  createdAt: string;
+}
+
+export type ReportReason =
+  | 'BROKEN_PDF'
+  | 'BLURRY_SCAN'
+  | 'WRONG_SUBJECT'
+  | 'WRONG_YEAR'
+  | 'DUPLICATE'
+  | 'INAPPROPRIATE'
+  | 'OTHER';
+
+export type ReportStatus = 'OPEN' | 'RESOLVED' | 'DISMISSED';
+
+export interface CreateReportRequest {
+  reason: ReportReason;
+  description?: string;
+}
+
+export interface PaperReportResponse {
+  id: number;
+  paperId: number;
+  paperTitle: string;
+  universityId: number;
+  universityName: string;
+  reportedById: number;
+  reportedByName: string;
+  reason: ReportReason;
+  description: string | null;
+  status: ReportStatus;
+  resolvedById: number | null;
+  resolvedByName: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface PollOptionResponse {
+  id: number;
+  text: string;
+  voteCount: number;
+  percentage: number;
+}
+
+export interface PollResponse {
+  id: number;
+  question: string;
+  open: boolean;
+  closed: boolean;
+  closesAt: string | null;
+  universityId: number | null;
+  universityName: string | null;
+  subjectId: number | null;
+  subjectName: string | null;
+  paperId: number | null;
+  paperTitle: string | null;
+  createdById: number;
+  createdByName: string;
+  createdByRole: Role;
+  totalVotes: number;
+  myVotedOptionId: number | null;
+  options: PollOptionResponse[];
+  createdAt: string;
+}
+
+export interface CreatePollRequest {
+  question: string;
+  options: string[];
+  universityId?: number | null;
+  subjectId?: number | null;
+  paperId?: number | null;
+  closesAt?: string | null;
+}
+
+export interface PollQueryParams {
+  universityId?: number;
+  subjectId?: number;
+  paperId?: number;
+  openOnly?: boolean;
+  q?: string;
+  allUniversities?: boolean;
+  page?: number;
+  size?: number;
+  sort?: string;
+}
+
+

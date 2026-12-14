@@ -1,9 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Building2, KeyRound, Save, UserCircle2 } from 'lucide-react';
+import { Building2, Flag, KeyRound, Save, UserCircle2 } from 'lucide-react';
 import { AlertBanner } from '../components/AlertBanner';
 import { useAuth } from '../context/AuthContext';
-import { ApiError, universityApi, userApi } from '../lib/api';
-import type { Gender, UniversityResponse } from '../types/api';
+import { ApiError, reportApi, universityApi, userApi } from '../lib/api';
+import { formatReportReason, formatShortDate } from '../lib/format';
+import type {
+  Gender,
+  PaperReportResponse,
+  ReportStatus,
+  UniversityResponse,
+} from '../types/api';
+
+const REPORT_STATUS_STYLES: Record<ReportStatus, string> = {
+  OPEN: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
+  RESOLVED: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300',
+  DISMISSED: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400',
+};
 
 const GENDER_OPTIONS: { value: Gender; label: string }[] = [
   { value: 'MALE', label: 'Male' },
@@ -38,6 +50,9 @@ export function ProfilePage() {
     fieldErrors?: Record<string, string>;
   } | null>(null);
 
+  const [myReports, setMyReports] = useState<PaperReportResponse[]>([]);
+  const [loadingReports, setLoadingReports] = useState(true);
+
   useEffect(() => {
     if (user) {
       setFullName(user.fullName);
@@ -55,6 +70,17 @@ export function ProfilePage() {
       })
       .catch(() => {
         if (active) setUniversities([]);
+      });
+    reportApi
+      .getMine(0, 10)
+      .then((data) => {
+        if (active) setMyReports(data.content);
+      })
+      .catch(() => {
+        if (active) setMyReports([]);
+      })
+      .finally(() => {
+        if (active) setLoadingReports(false);
       });
     return () => {
       active = false;
@@ -355,6 +381,61 @@ export function ProfilePage() {
           </form>
         </section>
       </div>
+
+      <section
+        id="my-reports"
+        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+      >
+        <div className="mb-4 flex items-center gap-2">
+          <Flag className="h-4 w-4 text-rose-500" />
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+            My Submitted Reports
+          </h2>
+        </div>
+
+        {loadingReports ? (
+          <p className="text-sm text-slate-500 dark:text-slate-400">Loading your reports...</p>
+        ) : myReports.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-slate-200 p-4 text-sm text-slate-500 dark:border-slate-800 dark:text-slate-400">
+            You haven’t reported any paper issues. If you spot a blurry scan or wrong subject, use
+            the <strong>Report</strong> button inside any paper preview.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {myReports.map((rep) => (
+              <div
+                key={rep.id}
+                className="flex flex-col justify-between gap-2 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center dark:border-slate-800"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-slate-900 dark:text-white">
+                      {rep.paperTitle}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${REPORT_STATUS_STYLES[rep.status]}`}
+                    >
+                      {rep.status}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    {formatReportReason(rep.reason)}
+                    {rep.description ? ` — ${rep.description}` : ''}
+                  </p>
+                  {rep.resolutionNote && (
+                    <p className="text-xs text-emerald-700 dark:text-emerald-300">
+                      Moderator note: {rep.resolutionNote}
+                    </p>
+                  )}
+                </div>
+                <span className="shrink-0 text-xs text-slate-400">
+                  {formatShortDate(rep.createdAt)}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
