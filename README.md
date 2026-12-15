@@ -4,12 +4,19 @@
 
 ---
 
+## 📸 Screenshots
+
+![ScoreFull Landing Page (Dark Mode)](docs/screenshots/landing-dark.png)
+
+---
+
 ## ✨ What ScoreFull Does
 
 ### 🎓 For Students
 - **Personalized University Feed:** Pick your university in your profile to automatically load courses, subjects, papers, and polls relevant to your university.
 - **Explore Across Universities:** Switch universities anytime in your profile or filter explicitly by another `universityId` / `allUniversities=true` to explore question papers from any approved university.
-- **Smart Filtering & Download:** Filter papers by course, semester (`1–8`), subject, exam year, exam type, difficulty, frequently asked, teacher-recommended, and keyword search (`q`), then download PDFs directly.
+- **Smart Filtering & Inline PDF Preview:** Filter papers by course, semester (`1–8`), subject, exam year, exam type, difficulty, frequently asked, teacher-recommended, has solution, and keyword search (`q`), then preview PDFs inline or download directly.
+- **Exam Prep Spotlight & Visual Difficulty Meters:** Spotlight cards surface teacher-recommended & high-yield papers with visual difficulty + peer rating meters.
 - **Community Ratings & "Must-Do" Votes:** Rate how hard a paper felt (`1–5`), mark it as *Must-Do before exams*, and leave short exam tips—helping peers spot high-yield papers.
 - **Bookmarks:** Save important papers for quick last-minute revision.
 - **Polls:** Create and vote in student/teacher polls scoped to a university, subject, or specific paper.
@@ -17,7 +24,7 @@
 
 ### 👩‍🏫 For Teachers
 - **University-Verified Onboarding:** Register under an approved university and get verified by your university's admin.
-- **Catalog & Paper Contributions:** Create/manage courses and subjects for your university and upload question papers (single-step multipart or two-step metadata + PDF upload) with PDF validation.
+- **Catalog & Paper Contributions:** Create/manage courses and subjects for your university and upload question papers and solution PDFs with validation.
 - **Highlight High-Yield Papers:** Tag papers as *Most Important* (`teacherRecommended`) with exam-prep notes (`teacherNote`), and run polls for students.
 
 ### 🏛️ For Universities (`UNIVERSITY_ADMIN`) & Platform Admin (`ADMIN`)
@@ -30,12 +37,13 @@
 
 ## 🛠️ Tech Stack
 
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Lucide Icons
 - **Backend:** Java 21, Spring Boot 4.1.2
 - **Database:** PostgreSQL + Spring Data JPA / Hibernate (H2 for isolated test profile)
 - **Security:** Spring Security + OAuth2 Resource Server (Stateless HS256 JWT + live account status filter)
 - **API Docs:** SpringDoc OpenAPI / Swagger UI (`3.2.1`)
 - **Validation & Utilities:** Jakarta Bean Validation, Lombok
-- **Build Tool:** Maven Wrapper (`./mvnw`)
+- **Build Tools:** Maven Wrapper (`./mvnw`), npm
 
 ---
 
@@ -44,6 +52,15 @@
 ```text
 scorefull/
 ├── README.md
+├── docs/screenshots/                     # README screenshots
+├── frontend/                             # React + Vite + TypeScript + Tailwind CSS app
+│   ├── vite.config.ts                    # Vite dev server & /api proxy to :8080
+│   └── src/
+│       ├── components/                   # Navbar, PaperCard, DifficultyMeter, Spotlight, PDF Modal, Polls, Moderation
+│       ├── context/                      # AuthContext (JWT session), ThemeContext (Dark/Light mode)
+│       ├── lib/                          # API client, authenticated Blob PDF fetcher, formatters
+│       ├── pages/                        # Home, Auth, Papers, Bookmarks, Polls, Profile, Teacher Hub, Admin Consoles
+│       └── types/                        # TypeScript interfaces matching backend DTOs
 └── backend/
     ├── pom.xml
     ├── uploads/                          # Local PDF storage (gitignored)
@@ -69,9 +86,10 @@ scorefull/
 
 ### Prerequisites
 - Java 21
+- Node.js 20+ & npm
 - PostgreSQL running locally with a database named `scorefull`
 
-### Environment Configuration
+### Backend Environment Configuration
 Create `backend/.env` (loaded via `spring.config.import=optional:file:.env[.properties]`):
 
 ```properties
@@ -84,19 +102,21 @@ ADMIN_PASSWORD=your_strong_admin_password
 CORS_ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173
 ```
 
-### Run, Test & API Docs
+### Run Backend, Frontend & Tests
 
 ```bash
+# 1. Start the backend server (from backend/)
 cd backend
+./mvnw test                  # Run unit & integration tests
+./mvnw spring-boot:run       # Starts on http://localhost:8080
 
-# Run unit & end-to-end integration tests
-./mvnw test
-
-# Start the backend server
-./mvnw spring-boot:run
+# 2. Start the frontend dev server (from frontend/ in a second terminal)
+cd frontend
+npm install
+npm run dev                  # Starts on http://localhost:5173 (proxies /api to :8080)
 ```
 
-Once running, open **Swagger UI** at `http://localhost:8080/swagger-ui.html` (OpenAPI JSON at `/v3/api-docs`). On startup, `AdminSeeder` automatically seeds the `ADMIN` account if it does not already exist.
+Once running, open the app at **`http://localhost:5173`** and **Swagger UI** at **`http://localhost:8080/swagger-ui.html`** (OpenAPI JSON at `/v3/api-docs`). On startup, `AdminSeeder` automatically seeds the `ADMIN` account if it does not already exist.
 
 ---
 
@@ -148,3 +168,10 @@ Once running, open **Swagger UI** at `http://localhost:8080/swagger-ui.html` (Op
 - [x] **Module 2:** Academic catalog (filtered courses/subjects, DTOs, university-scoped CRUD & duplicate/delete guards)
 - [x] **Module 3:** Question papers (metadata, hardened PDF storage, multi-filter search & pagination, edit/delete, teacher recommendations, download stats)
 - [x] **Module 4:** Student difficulty & "must-do" ratings, bookmarks, polls, issue reporting & moderation, Swagger/OpenAPI docs, and end-to-end integration tests
+
+## 🖥️ Frontend Roadmap
+
+- [x] **FE-1:** Vite + React + TypeScript + Tailwind CSS v4 foundation, Dark/Light mode toggle, JWT Auth, University registration, & Profile/Password/University switcher
+- [x] **FE-2:** Student discovery feed, cascading Course/Semester/Subject filters, Exam Prep Spotlight cards, visual difficulty meters, & inline authenticated PDF preview + download
+- [x] **FE-3:** Student 1–5 difficulty & *Must-Do* ratings, bookmarks page, scoped campus/subject/paper polls, & issue reporting + status tracker
+- [x] **FE-4:** Teacher Hub (Course/Subject CRUD, multipart paper & solution PDF uploads, spotlighting) and University Admin / Platform Admin moderation consoles
