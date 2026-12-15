@@ -3,15 +3,17 @@ import { AppLayout } from './components/AppLayout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { AdminPage } from './pages/AdminPage';
 import { BookmarksPage } from './pages/BookmarksPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
-import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { PapersPage } from './pages/PapersPage';
 import { PollsPage } from './pages/PollsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { RegisterUniversityPage } from './pages/RegisterUniversityPage';
 import { SignupPage } from './pages/SignupPage';
+import { TeacherHubPage } from './pages/TeacherHubPage';
+import { UniversityAdminPage } from './pages/UniversityAdminPage';
 
 export function App() {
   return (
@@ -65,11 +67,7 @@ export function App() {
                 path="/teacher"
                 element={
                   <ProtectedRoute allowedRoles={['TEACHER', 'UNIVERSITY_ADMIN', 'ADMIN']}>
-                    <ModulePlaceholderPage
-                      moduleCode="FE-4"
-                      title="Teacher Catalog & Upload Hub"
-                      description="Create courses, subjects, upload PDFs/solutions, and pin teacher spotlights here in FE-4."
-                    />
+                    <TeacherHubPage />
                   </ProtectedRoute>
                 }
               />
@@ -78,11 +76,7 @@ export function App() {
                 path="/university-admin"
                 element={
                   <ProtectedRoute allowedRoles={['UNIVERSITY_ADMIN']}>
-                    <ModulePlaceholderPage
-                      moduleCode="FE-4"
-                      title="University Admin Console"
-                      description="Approve/revoke teachers and moderate paper issue reports for your university here in FE-4."
-                    />
+                    <UniversityAdminPage />
                   </ProtectedRoute>
                 }
               />
@@ -91,11 +85,7 @@ export function App() {
                 path="/admin"
                 element={
                   <ProtectedRoute allowedRoles={['ADMIN']}>
-                    <ModulePlaceholderPage
-                      moduleCode="FE-4"
-                      title="Platform Admin Console"
-                      description="Approve/reject registering universities, teachers, and resolve reported issues here in FE-4."
-                    />
+                    <AdminPage />
                   </ProtectedRoute>
                 }
               />

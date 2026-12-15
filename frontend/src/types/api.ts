@@ -282,4 +282,45 @@ export interface PollQueryParams {
   sort?: string;
 }
 
+export interface CourseRequest {
+  name: string;
+  universityId?: number | null;
+}
+
+export interface SubjectRequest {
+  name: string;
+  semester: number;
+  courseId: number;
+}
+
+export interface PaperRequest {
+  title: string;
+  examYear: number;
+  subjectId: number;
+  examType: ExamType;
+  difficulty: Difficulty;
+  frequentlyAsked: boolean;
+  teacherRecommended: boolean;
+  teacherNote?: string | null;
+}
+
+export interface PaperRecommendationRequest {
+  teacherRecommended: boolean;
+  teacherNote?: string | null;
+}
+
+export interface ResolveReportRequest {
+  status: ReportStatus;
+  resolutionNote?: string | null;
+}
+
+export interface ModerationReportQueryParams {
+  status?: ReportStatus;
+  universityId?: number;
+  paperId?: number;
+  page?: number;
+  size?: number;
+}
+
+
 

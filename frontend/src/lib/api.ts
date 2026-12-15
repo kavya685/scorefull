@@ -1,22 +1,29 @@
 import type {
   ApiErrorResponse,
+  ApprovalStatus,
   BookmarkResponse,
   ChangePasswordRequest,
+  CourseRequest,
   CourseResponse,
   CreatePollRequest,
   CreateReportRequest,
   LoginRequest,
   LoginResponse,
+  ModerationReportQueryParams,
   PageResponse,
   PaperQueryParams,
   PaperRatingRequest,
   PaperRatingResponse,
   PaperRatingSummary,
+  PaperRecommendationRequest,
   PaperReportResponse,
+  PaperRequest,
   PaperResponse,
   PollQueryParams,
   PollResponse,
+  ResolveReportRequest,
   SignupRequest,
+  SubjectRequest,
   SubjectResponse,
   UniversityRegistrationRequest,
   UniversityRegistrationResponse,
@@ -155,6 +162,23 @@ function toQueryString(params: Record<string, string | number | boolean | undefi
 export const courseApi = {
   list: (params: { universityId?: number; q?: string; allUniversities?: boolean } = {}) =>
     apiFetch<CourseResponse[]>(`/api/courses${toQueryString(params)}`),
+
+  create: (payload: CourseRequest) =>
+    apiFetch<CourseResponse>('/api/courses', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  update: (id: number, payload: CourseRequest) =>
+    apiFetch<CourseResponse>(`/api/courses/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  remove: (id: number) =>
+    apiFetch<void>(`/api/courses/${id}`, {
+      method: 'DELETE',
+    }),
 };
 
 export const subjectApi = {
@@ -167,6 +191,23 @@ export const subjectApi = {
       allUniversities?: boolean;
     } = {},
   ) => apiFetch<SubjectResponse[]>(`/api/subjects${toQueryString(params)}`),
+
+  create: (payload: SubjectRequest) =>
+    apiFetch<SubjectResponse>('/api/subjects', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  update: (id: number, payload: SubjectRequest) =>
+    apiFetch<SubjectResponse>(`/api/subjects/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  remove: (id: number) =>
+    apiFetch<void>(`/api/subjects/${id}`, {
+      method: 'DELETE',
+    }),
 };
 
 function extractFilenameFromDisposition(header: string | null, fallback: string): string {
@@ -190,6 +231,59 @@ export const paperApi = {
     ),
 
   getById: (id: number) => apiFetch<PaperResponse>(`/api/papers/${id}`),
+
+  createWithFile: (payload: PaperRequest, file: File) => {
+    const formData = new FormData();
+    formData.append(
+      'paper',
+      new Blob([JSON.stringify(payload)], { type: 'application/json' }),
+    );
+    formData.append('file', file);
+    return apiFetch<PaperResponse>('/api/papers/upload', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  update: (id: number, payload: PaperRequest) =>
+    apiFetch<PaperResponse>(`/api/papers/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    }),
+
+  updateRecommendation: (id: number, payload: PaperRecommendationRequest) =>
+    apiFetch<PaperResponse>(`/api/papers/${id}/recommendation`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
+
+  remove: (id: number) =>
+    apiFetch<void>(`/api/papers/${id}`, {
+      method: 'DELETE',
+    }),
+
+  uploadFile: (id: number, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiFetch<PaperResponse>(`/api/papers/${id}/file`, {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  uploadSolution: (id: number, file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return apiFetch<PaperResponse>(`/api/papers/${id}/solution`, {
+      method: 'POST',
+      body: formData,
+    });
+  },
+
+  deleteSolution: (id: number) =>
+    apiFetch<PaperResponse>(`/api/papers/${id}/solution`, {
+      method: 'DELETE',
+    }),
 
   fetchPdfBlob: async (
     id: number,
@@ -295,6 +389,17 @@ export const reportApi = {
     apiFetch<PageResponse<PaperReportResponse>>(
       `/api/reports/me${toQueryString({ page, size })}`,
     ),
+
+  listForModeration: (params: ModerationReportQueryParams = {}) =>
+    apiFetch<PageResponse<PaperReportResponse>>(
+      `/api/reports${toQueryString({ ...params })}`,
+    ),
+
+  resolve: (id: number, payload: ResolveReportRequest) =>
+    apiFetch<PaperReportResponse>(`/api/reports/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    }),
 };
 
 export const pollApi = {
@@ -323,6 +428,49 @@ export const pollApi = {
   remove: (id: number) =>
     apiFetch<void>(`/api/polls/${id}`, {
       method: 'DELETE',
+    }),
+};
+
+export const universityAdminApi = {
+  getTeachers: (status?: ApprovalStatus) =>
+    apiFetch<UserResponse[]>(`/api/university-admin/teachers${toQueryString({ status })}`),
+
+  approveTeacher: (id: number) =>
+    apiFetch<UserResponse>(`/api/university-admin/teachers/${id}/approve`, {
+      method: 'PUT',
+    }),
+
+  rejectTeacher: (id: number) =>
+    apiFetch<UserResponse>(`/api/university-admin/teachers/${id}/reject`, {
+      method: 'PUT',
+    }),
+};
+
+export const adminApi = {
+  getUniversities: (status?: ApprovalStatus) =>
+    apiFetch<UniversityResponse[]>(`/api/admin/universities${toQueryString({ status })}`),
+
+  approveUniversity: (id: number) =>
+    apiFetch<UniversityResponse>(`/api/admin/universities/${id}/approve`, {
+      method: 'PUT',
+    }),
+
+  rejectUniversity: (id: number) =>
+    apiFetch<UniversityResponse>(`/api/admin/universities/${id}/reject`, {
+      method: 'PUT',
+    }),
+
+  getPendingTeachers: () =>
+    apiFetch<UserResponse[]>('/api/admin/users/pending-teachers'),
+
+  approveTeacher: (id: number) =>
+    apiFetch<UserResponse>(`/api/admin/users/${id}/approve`, {
+      method: 'PUT',
+    }),
+
+  rejectTeacher: (id: number) =>
+    apiFetch<UserResponse>(`/api/admin/users/${id}/reject`, {
+      method: 'PUT',
     }),
 };
 

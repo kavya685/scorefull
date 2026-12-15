@@ -8,6 +8,7 @@ import {
   Building2,
   CheckCircle2,
   FileSearch,
+  ShieldCheck,
   Sparkles,
   UploadCloud,
   UserCheck,
@@ -163,6 +164,53 @@ export function HomePage() {
             </span>
           </Link>
         </section>
+
+        {(user.role === 'TEACHER' ||
+          user.role === 'UNIVERSITY_ADMIN' ||
+          user.role === 'ADMIN') && (
+          <section className="grid gap-5 sm:grid-cols-2">
+            <Link
+              to="/teacher"
+              className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-700"
+            >
+              <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+                <UploadCloud className="h-5 w-5" />
+              </div>
+              <h2 className="font-semibold text-slate-900 group-hover:text-emerald-600 dark:text-white dark:group-hover:text-emerald-400">
+                Teacher Catalog & Upload Hub
+              </h2>
+              <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+                Create courses and subjects, upload question paper & solution PDFs, and spotlight
+                important papers.
+              </p>
+              <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                Open Teacher Hub <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+
+            {(user.role === 'UNIVERSITY_ADMIN' || user.role === 'ADMIN') && (
+              <Link
+                to={user.role === 'ADMIN' ? '/admin' : '/university-admin'}
+                className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900 dark:hover:border-rose-700"
+              >
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950 dark:text-rose-400">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+                <h2 className="font-semibold text-slate-900 group-hover:text-rose-600 dark:text-white dark:group-hover:text-rose-400">
+                  {user.role === 'ADMIN' ? 'Platform Admin Console' : 'University Admin Console'}
+                </h2>
+                <p className="mt-1.5 text-sm text-slate-600 dark:text-slate-400">
+                  {user.role === 'ADMIN'
+                    ? 'Approve universities, verify teachers, and resolve reported issues.'
+                    : 'Verify or revoke teachers and resolve reported paper issues for your campus.'}
+                </p>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  Open Admin Console <ArrowRight className="h-3.5 w-3.5" />
+                </span>
+              </Link>
+            )}
+          </section>
+        )}
       </div>
     );
   }
