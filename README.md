@@ -15,16 +15,16 @@
 ### 🎓 For Students
 - **Personalized University Feed:** Pick your university in your profile to automatically load courses, subjects, papers, and polls relevant to your university.
 - **Explore Across Universities:** Switch universities anytime in your profile or filter explicitly by another `universityId` / `allUniversities=true` to explore question papers from any approved university.
-- **Smart Filtering & Inline PDF Preview:** Filter papers by course, semester (`1–8`), subject, exam year, exam type, difficulty, frequently asked, teacher-recommended, has solution, and keyword search (`q`), then preview PDFs inline or download directly.
+- **Smart Filtering, Shareable Links & Inline PDF Preview:** Filter papers by course, semester (`1–8`), subject, exam year, exam type, difficulty, frequently asked, teacher-recommended, has solution, and keyword search (`q`), then preview PDFs inline, copy direct share links (`/papers?paperId=...`), or download directly.
 - **Exam Prep Spotlight & Visual Difficulty Meters:** Spotlight cards surface teacher-recommended & high-yield papers with visual difficulty + peer rating meters.
 - **Community Ratings & "Must-Do" Votes:** Rate how hard a paper felt (`1–5`), mark it as *Must-Do before exams*, and leave short exam tips—helping peers spot high-yield papers.
 - **Bookmarks:** Save important papers for quick last-minute revision.
-- **Polls:** Create and vote in student/teacher polls scoped to a university, subject, or specific paper.
-- **Report Issues:** Flag broken PDFs, blurry scans, wrong subjects/years, or duplicates for moderation.
+- **Polls:** Create and vote in student/teacher polls scoped to a university, subject, or specific paper (with direct links back to the paper).
+- **Report Issues:** Flag broken PDFs, blurry scans, wrong subjects/years, or duplicates for moderation and track resolution status.
 
 ### 👩‍🏫 For Teachers
 - **University-Verified Onboarding:** Register under an approved university and get verified by your university's admin.
-- **Catalog & Paper Contributions:** Create/manage courses and subjects for your university and upload question papers and solution PDFs with validation.
+- **Catalog & Paper Contributions:** Create/manage courses and subjects for your university, upload question papers and solution PDFs with validation, and monitor quick upload/download stats in the Teacher Hub.
 - **Highlight High-Yield Papers:** Tag papers as *Most Important* (`teacherRecommended`) with exam-prep notes (`teacherNote`), and run polls for students.
 
 ### 🏛️ For Universities (`UNIVERSITY_ADMIN`) & Platform Admin (`ADMIN`)
@@ -174,4 +174,5 @@ Once running, open the app at **`http://localhost:5173`** and **Swagger UI** at 
 - [x] **FE-1:** Vite + React + TypeScript + Tailwind CSS v4 foundation, Dark/Light mode toggle, JWT Auth, University registration, & Profile/Password/University switcher
 - [x] **FE-2:** Student discovery feed, cascading Course/Semester/Subject filters, Exam Prep Spotlight cards, visual difficulty meters, & inline authenticated PDF preview + download
 - [x] **FE-3:** Student 1–5 difficulty & *Must-Do* ratings, bookmarks page, scoped campus/subject/paper polls, & issue reporting + status tracker
-- [x] **FE-4:** Teacher Hub (Course/Subject CRUD, multipart paper & solution PDF uploads, spotlighting) and University Admin / Platform Admin moderation consoles
+- [x] **FE-4:** Teacher Hub (Course/Subject CRUD, multipart paper & solution PDF uploads, spotlighting, upload/download stats & search) and University Admin / Platform Admin moderation consoles
+- [x] **Polish:** Direct shareable paper deep-links (`/papers?paperId=...`) across reports & polls, and custom brand SVG favicon
