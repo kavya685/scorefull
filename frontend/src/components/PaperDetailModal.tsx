@@ -5,6 +5,7 @@ import {
   BarChart3,
   Bookmark,
   Building2,
+  Check,
   Download,
   ExternalLink,
   FileCheck2,
@@ -12,6 +13,7 @@ import {
   Flag,
   Flame,
   GraduationCap,
+  Share2,
   Star,
   User,
   X,
@@ -47,6 +49,18 @@ export function PaperDetailModal({
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [togglingBookmark, setTogglingBookmark] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+
+  const handleCopyShareLink = async () => {
+    const shareUrl = `${window.location.origin}/papers?paperId=${paper.id}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      // clipboard unavailable in insecure context
+    }
+  };
 
   const hasSelectedFile = activeTab === 'paper' ? paper.hasFile : paper.hasSolution;
 
@@ -283,6 +297,25 @@ export function PaperDetailModal({
                 <BarChart3 className="h-3.5 w-3.5" />
                 Polls
               </Link>
+
+              <button
+                type="button"
+                onClick={handleCopyShareLink}
+                title="Copy direct link to this paper"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share
+                  </>
+                )}
+              </button>
 
               <button
                 type="button"

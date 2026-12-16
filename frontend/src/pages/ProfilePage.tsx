@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Building2, Flag, KeyRound, Save, UserCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Building2, ExternalLink, Flag, KeyRound, Save, UserCircle2 } from 'lucide-react';
 import { AlertBanner } from '../components/AlertBanner';
 import { useAuth } from '../context/AuthContext';
 import { ApiError, reportApi, universityApi, userApi } from '../lib/api';
@@ -409,9 +410,13 @@ export function ProfilePage() {
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-semibold text-slate-900 dark:text-white">
+                    <Link
+                      to={`/papers?paperId=${rep.paperId}`}
+                      className="inline-flex items-center gap-1 font-semibold text-slate-900 transition hover:text-indigo-600 hover:underline dark:text-white dark:hover:text-indigo-400"
+                    >
                       {rep.paperTitle}
-                    </span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-60" />
+                    </Link>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${REPORT_STATUS_STYLES[rep.status]}`}
                     >

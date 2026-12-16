@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, ChevronLeft, ChevronRight, Flag, XCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Flag,
+  XCircle,
+} from 'lucide-react';
 import { ApiError, reportApi, universityApi } from '../lib/api';
 import { formatReportReason, formatShortDate } from '../lib/format';
 import type {
@@ -157,9 +165,14 @@ export function ReportModerationPanel({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-slate-900 dark:text-white">
+                      <Link
+                        to={`/papers?paperId=${rep.paperId}`}
+                        className="inline-flex items-center gap-1 font-bold text-slate-900 transition hover:text-indigo-600 hover:underline dark:text-white dark:hover:text-indigo-400"
+                        title="Open paper preview"
+                      >
                         {rep.paperTitle}
-                      </span>
+                        <ExternalLink className="h-3.5 w-3.5 opacity-60" />
+                      </Link>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${STATUS_BADGE[rep.status]}`}
                       >

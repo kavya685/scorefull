@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import {
   Award,
   Building2,
+  Download,
   FileCheck2,
   FileText,
   Flame,
   FolderKanban,
   Pencil,
+  Search,
   Trash2,
   UploadCloud,
 } from 'lucide-react';
@@ -61,6 +63,7 @@ export function TeacherHubPage() {
   const [subjects, setSubjects] = useState<SubjectResponse[]>([]);
   const [papers, setPapers] = useState<PaperResponse[]>([]);
   const [loadingData, setLoadingData] = useState(false);
+  const [manageSearch, setManageSearch] = useState('');
 
   // Upload form state
   const [title, setTitle] = useState('');
@@ -90,6 +93,30 @@ export function TeacherHubPage() {
   } | null>(null);
   const [busyPaperId, setBusyPaperId] = useState<number | null>(null);
   const [editingPaper, setEditingPaper] = useState<PaperResponse | null>(null);
+
+  const stats = useMemo(() => {
+    const totalDownloads = papers.reduce((sum, p) => sum + p.downloadCount, 0);
+    const withSolutions = papers.filter((p) => p.hasSolution).length;
+    const spotlighted = papers.filter((p) => p.teacherRecommended).length;
+    return {
+      totalPapers: papers.length,
+      totalDownloads,
+      withSolutions,
+      spotlighted,
+    };
+  }, [papers]);
+
+  const filteredManagedPapers = useMemo(() => {
+    const q = manageSearch.trim().toLowerCase();
+    if (!q) return papers;
+    return papers.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.subjectName.toLowerCase().includes(q) ||
+        p.courseName.toLowerCase().includes(q) ||
+        String(p.examYear).includes(q),
+    );
+  }, [papers, manageSearch]);
 
   useEffect(() => {
     if (!isPlatformAdmin) return;
@@ -652,6 +679,48 @@ export function TeacherHubPage() {
         </section>
       ) : activeTab === 'papers' ? (
         <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span>Total Papers</span>
+                <FileText className="h-4 w-4 text-indigo-500" />
+              </div>
+              <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white">
+                {stats.totalPapers}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span>Total Downloads</span>
+                <Download className="h-4 w-4 text-sky-500" />
+              </div>
+              <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white">
+                {stats.totalDownloads}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span>With Solution PDF</span>
+                <FileCheck2 className="h-4 w-4 text-emerald-500" />
+              </div>
+              <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white">
+                {stats.withSolutions}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span>Spotlighted</span>
+                <Award className="h-4 w-4 text-amber-500" />
+              </div>
+              <p className="mt-1.5 text-2xl font-bold text-slate-900 dark:text-white">
+                {stats.spotlighted}
+              </p>
+            </div>
+          </div>
+
           {manageFeedback && (
             <AlertBanner variant={manageFeedback.type} message={manageFeedback.message} />
           )}
@@ -681,7 +750,23 @@ export function TeacherHubPage() {
             </div>
           ) : (
             <div className="space-y-3">
-              {papers.map((paper) => {
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={manageSearch}
+                  onChange={(e) => setManageSearch(e.target.value)}
+                  placeholder="Search your papers by title, subject, course, or year..."
+                  className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+                />
+              </div>
+
+              {filteredManagedPapers.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-slate-200 bg-white p-6 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+                  No papers match “{manageSearch}”.
+                </p>
+              ) : (
+                filteredManagedPapers.map((paper) => {
                 const editable = canEditOrDeletePaper(paper);
                 const isBusy = busyPaperId === paper.id;
 
@@ -805,7 +890,8 @@ export function TeacherHubPage() {
                     </div>
                   </article>
                 );
-              })}
+              })
+              )}
             </div>
           )}
         </div>

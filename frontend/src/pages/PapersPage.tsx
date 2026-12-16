@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Award,
   BookOpen,
@@ -60,6 +60,8 @@ const PAGE_SIZE = 12;
 
 export function PapersPage() {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const deepLinkedPaperId = searchParams.get('paperId');
 
   const [allUniversities, setAllUniversities] = useState<boolean>(
     () => !user?.universityId,
@@ -266,6 +268,30 @@ export function PapersPage() {
   useEffect(() => {
     void fetchPapers();
   }, [fetchPapers]);
+
+  useEffect(() => {
+    if (!deepLinkedPaperId) return;
+    const numericId = Number(deepLinkedPaperId);
+    if (!Number.isInteger(numericId) || numericId <= 0) return;
+
+    let active = true;
+    paperApi
+      .getById(numericId)
+      .then((paper) => {
+        if (active) setActivePaper(paper);
+      })
+      .catch((err) => {
+        if (active) {
+          setPapersError(
+            err instanceof ApiError ? err.message : 'Could not open linked paper.',
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [deepLinkedPaperId]);
 
   const handlePaperUpdated = useCallback((updated: PaperResponse) => {
     setActivePaper((curr) => (curr && curr.id === updated.id ? updated : curr));
@@ -748,7 +774,14 @@ export function PapersPage() {
       {activePaper && (
         <PaperDetailModal
           paper={activePaper}
-          onClose={() => setActivePaper(null)}
+          onClose={() => {
+            setActivePaper(null);
+            if (deepLinkedPaperId) {
+              const next = new URLSearchParams(searchParams);
+              next.delete('paperId');
+              setSearchParams(next, { replace: true });
+            }
+          }}
           onPaperUpdated={handlePaperUpdated}
         />
       )}

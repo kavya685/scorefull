@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   BookOpen,
   Building2,
@@ -103,11 +104,15 @@ export function PollCard({ poll, onUpdated, onDeleted }: PollCardProps) {
                 {poll.subjectName}
               </span>
             )}
-            {poll.paperTitle && (
-              <span className="inline-flex max-w-52 items-center gap-1 truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            {poll.paperTitle && poll.paperId && (
+              <Link
+                to={`/papers?paperId=${poll.paperId}`}
+                className="inline-flex max-w-52 items-center gap-1 truncate rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-indigo-950/60 dark:hover:text-indigo-300"
+                title={`Open paper: ${poll.paperTitle}`}
+              >
                 <FileText className="h-3 w-3 shrink-0" />
                 <span className="truncate">{poll.paperTitle}</span>
-              </span>
+              </Link>
             )}
           </div>
 
